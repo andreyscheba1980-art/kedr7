@@ -8,19 +8,9 @@ const ROOT = path.resolve(__dirname, "..");
 const required = [
   "preview/index.html",
   "preview/server.mjs",
-  "scripts/world/horror_director.gd",
-  "scripts/world/station.gd",
-  "scripts/ui/hud.gd",
-  "scripts/player/player.gd",
-  "scripts/world/creature_rig.gd",
-  "scripts/world/night_tasks.gd",
-  "scripts/autoload/game.gd",
-  "scripts/ui/thermometer_ui.gd",
-  "scripts/ui/wind_panel_ui.gd",
-  "scripts/ui/snow_stake_ui.gd",
-  "scripts/ui/barograph_ui.gd",
-  "scripts/ui/closeup3d.gd",
-  "scripts/ui/km_book.gd",
+  "scripts/prologue_city/prologue_city.gd",
+  "scripts/prologue_city/prologue_dossier_ui.gd",
+  "scripts/main.gd",
   "scripts/loc/strings.gd",
 ];
 

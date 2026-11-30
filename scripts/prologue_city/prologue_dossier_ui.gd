@@ -5,11 +5,13 @@ extends Control
 signal signed
 
 const PAGE_SFX := "res://assets/sfx/page_turn.wav"
+const PAPER_SFX := "res://assets/sfx/paper_pick.wav"
 const STAMP_SFX := "res://assets/audio/clank.ogg"
 
-var _page := 0
-var _is_signed := false
+var _page: int = 0
+var _is_signed: bool = false
 var _pages_box: Control
+var _folder: PanelContainer
 var _tab_btns: Array[Button] = []
 var _stamp_lbl: Label
 var _sign_btn: Button
@@ -22,44 +24,48 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if get_viewport() != null:
+		get_viewport().gui_release_focus()
 
 	var dim := ColorRect.new()
-	dim.color = Color(0.01, 0.015, 0.018, 0.84)
+	dim.color = Color(0.01, 0.014, 0.018, 0.86)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 
-	var folder := PanelContainer.new()
+	_folder = PanelContainer.new()
 	var fsb := StyleBoxFlat.new()
-	fsb.bg_color = Color(0.27, 0.21, 0.14)
-	fsb.border_color = Color(0.14, 0.10, 0.06)
+	fsb.bg_color = Color(0.28, 0.21, 0.14)
+	fsb.border_color = Color(0.13, 0.09, 0.05)
 	fsb.set_border_width_all(3)
 	fsb.set_content_margin_all(20)
-	folder.add_theme_stylebox_override(&"panel", fsb)
-	UiKit.place(self, folder, 0.5, 0.5, 0.5, 0.5, -470, -330, 470, 330)
+	_folder.add_theme_stylebox_override(&"panel", fsb)
+	UiKit.place(self, _folder, 0.5, 0.5, 0.5, 0.5, -475, -335, 475, 335)
 
 	var root_col := VBoxContainer.new()
-	root_col.add_theme_constant_override("separation", 12)
-	folder.add_child(root_col)
+	root_col.add_theme_constant_override(&"separation", 12)
+	_folder.add_child(root_col)
 
 	var top_bar := HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 8)
+	top_bar.add_theme_constant_override(&"separation", 8)
 	root_col.add_child(top_bar)
 
 	var hdr := UiKit.label(Loc.t(&"pc.doc.folder_hdr"), 16)
-	hdr.add_theme_color_override("font_color", Color(0.95, 0.85, 0.65))
+	hdr.add_theme_color_override(&"font_color", Color(0.96, 0.86, 0.64))
 	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(hdr)
 
-	for i in 3:
-		var idx := i
+	for i: int in range(3):
+		var idx: int = i
 		var tb := UiKit.button(Loc.t(StringName("pc.doc.tab%d" % (i + 1))), func() -> void: _show_page(idx))
 		top_bar.add_child(tb)
 		_tab_btns.append(tb)
 
 	var sheet := PanelContainer.new()
 	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.88, 0.84, 0.75)
-	psb.border_color = Color(0.45, 0.40, 0.32)
+	psb.bg_color = Color(0.89, 0.85, 0.76)
+	psb.border_color = Color(0.42, 0.37, 0.29)
 	psb.set_border_width_all(1)
 	psb.set_content_margin_all(24)
 	sheet.add_theme_stylebox_override(&"panel", psb)
@@ -68,15 +74,17 @@ func _ready() -> void:
 
 	_pages_box = Control.new()
 	_pages_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pages_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.add_child(_pages_box)
 
 	var bot := HBoxContainer.new()
-	bot.add_theme_constant_override("separation", 12)
+	bot.add_theme_constant_override(&"separation", 12)
 	root_col.add_child(bot)
 
 	_hint_lbl = UiKit.label(Loc.t(&"pc.doc.hint"), 14)
-	_hint_lbl.add_theme_color_override("font_color", Color(0.85, 0.80, 0.68))
+	_hint_lbl.add_theme_color_override(&"font_color", Color(0.86, 0.80, 0.68))
 	_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bot.add_child(_hint_lbl)
 
 	_sign_btn = UiKit.button(Loc.t(&"pc.doc.sign_btn"), _do_sign)
@@ -86,33 +94,45 @@ func _ready() -> void:
 	_close_btn = UiKit.button(Loc.t(&"pc.doc.next_btn"), _next_or_close)
 	bot.add_child(_close_btn)
 
-	_show_page(0)
+	_play_sfx(PAPER_SFX, -7.0, 0.96)
+	_show_page(0, false)
 
 
-func _show_page(idx: int) -> void:
-	_page = clampi(idx, 0, 2)
-	for c in _pages_box.get_children():
-		c.queue_free()
-	_photo_canvas = null
-	_stamp_lbl = null
-
-	for i in _tab_btns.size():
-		_tab_btns[i].modulate = Color(1.0, 0.85, 0.45) if i == _page else Color(0.75, 0.72, 0.66)
-
+func _play_sfx(path: String, vol_db: float, pitch: float = 1.0) -> void:
+	var st: AudioStream = AudioDirector.cached_stream(path)
+	if st == null:
+		return
 	var a := AudioStreamPlayer.new()
-	a.stream = AudioDirector.cached_stream(PAGE_SFX)
-	a.volume_db = -8.0
+	a.stream = st
+	a.volume_db = vol_db
+	a.pitch_scale = pitch
 	add_child(a)
 	a.play()
 	a.finished.connect(a.queue_free)
 
+
+func _show_page(idx: int, with_sfx: bool = true) -> void:
+	_page = clampi(idx, 0, 2)
+	for c: Node in _pages_box.get_children():
+		c.queue_free()
+	_photo_canvas = null
+	_stamp_lbl = null
+
+	for i: int in range(_tab_btns.size()):
+		_tab_btns[i].modulate = Color(1.0, 0.86, 0.48) if i == _page else Color(0.76, 0.73, 0.67)
+
+	if with_sfx:
+		_play_sfx(PAGE_SFX, -8.0, randf_range(0.95, 1.05))
+
 	if _page == 0:
 		_build_newspaper_page()
 		_sign_btn.visible = false
+		_close_btn.visible = true
 		_close_btn.text = Loc.t(&"pc.doc.next_btn")
 	elif _page == 1:
 		_build_photo_page()
 		_sign_btn.visible = false
+		_close_btn.visible = true
 		_close_btn.text = Loc.t(&"pc.doc.next_btn")
 	else:
 		_build_undertaking_page()
@@ -124,7 +144,8 @@ func _show_page(idx: int) -> void:
 func _build_newspaper_page() -> void:
 	var col := VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	col.add_theme_constant_override("separation", 10)
+	col.add_theme_constant_override(&"separation", 10)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pages_box.add_child(col)
 
 	var mast := Label.new()
@@ -132,11 +153,13 @@ func _build_newspaper_page() -> void:
 	mast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mast.add_theme_font_size_override(&"font_size", 22)
 	mast.add_theme_color_override(&"font_color", Color(0.10, 0.10, 0.10))
+	mast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(mast)
 
 	var rule := ColorRect.new()
 	rule.color = Color(0.15, 0.15, 0.15)
 	rule.custom_minimum_size = Vector2(0, 2)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(rule)
 
 	var sub := Label.new()
@@ -144,6 +167,7 @@ func _build_newspaper_page() -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override(&"font_size", 13)
 	sub.add_theme_color_override(&"font_color", Color(0.28, 0.25, 0.22))
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(sub)
 
 	var head := Label.new()
@@ -151,6 +175,7 @@ func _build_newspaper_page() -> void:
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	head.add_theme_font_size_override(&"font_size", 20)
 	head.add_theme_color_override(&"font_color", Color(0.08, 0.08, 0.08))
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(head)
 
 	var body := Label.new()
@@ -159,6 +184,7 @@ func _build_newspaper_page() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_font_size_override(&"font_size", 16)
 	body.add_theme_color_override(&"font_color", Color(0.14, 0.13, 0.12))
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(body)
 
 	var stamp := Label.new()
@@ -166,19 +192,22 @@ func _build_newspaper_page() -> void:
 	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	stamp.add_theme_font_size_override(&"font_size", 16)
 	stamp.add_theme_color_override(&"font_color", Color(0.68, 0.12, 0.10))
+	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(stamp)
 
 
 func _build_photo_page() -> void:
 	var col := VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	col.add_theme_constant_override("separation", 12)
+	col.add_theme_constant_override(&"separation", 12)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pages_box.add_child(col)
 
 	var title := Label.new()
 	title.text = Loc.t(&"pc.doc.photo_title")
 	title.add_theme_font_size_override(&"font_size", 16)
 	title.add_theme_color_override(&"font_color", Color(0.12, 0.11, 0.10))
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(title)
 
 	var frame := PanelContainer.new()
@@ -189,10 +218,12 @@ func _build_photo_page() -> void:
 	sb.set_content_margin_all(12)
 	frame.add_theme_stylebox_override(&"panel", sb)
 	frame.custom_minimum_size = Vector2(0, 290)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(frame)
 
 	_photo_canvas = Control.new()
 	_photo_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_photo_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_photo_canvas.draw.connect(_draw_zenit_photo)
 	frame.add_child(_photo_canvas)
 
@@ -201,33 +232,34 @@ func _build_photo_page() -> void:
 	cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cap.add_theme_font_size_override(&"font_size", 15)
 	cap.add_theme_color_override(&"font_color", Color(0.15, 0.13, 0.12))
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(cap)
 
 
 func _draw_zenit_photo() -> void:
 	if _photo_canvas == null:
 		return
-	var r := _photo_canvas.get_rect()
-	var w := r.size.x
-	var h := r.size.y
-	# Ночное зернистое небо и склон
-	_photo_canvas.draw_rect(Rect2(0, 0, w, h * 0.58), Color(0.11, 0.12, 0.13))
-	_photo_canvas.draw_rect(Rect2(0, h * 0.58, w, h * 0.42), Color(0.68, 0.70, 0.69))
-	# Дальний ельник (зубцы)
+	var r: Rect2 = _photo_canvas.get_rect()
+	var w: float = r.size.x
+	var h: float = r.size.y
+	# Ночное зернистое небо и заснеженный склон
+	_photo_canvas.draw_rect(Rect2(0.0, 0.0, w, h * 0.58), Color(0.10, 0.11, 0.12))
+	_photo_canvas.draw_rect(Rect2(0.0, h * 0.58, w, h * 0.42), Color(0.69, 0.71, 0.70))
+	# Дальний ельник (зубцы тайги)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 198211
-	for i in range(42):
-		var tx := (float(i) / 41.0) * w
-		var th := rng.randf_range(24.0, 56.0)
+	for i: int in range(44):
+		var tx: float = (float(i) / 43.0) * w
+		var th: float = rng.randf_range(24.0, 58.0)
 		var pts := PackedVector2Array([
 			Vector2(tx - 10.0, h * 0.59),
 			Vector2(tx, h * 0.59 - th),
 			Vector2(tx + 10.0, h * 0.59),
 		])
 		_photo_canvas.draw_colored_polygon(pts, Color(0.08, 0.09, 0.09))
-	# Силуэт метеостанции справа от центра
-	var hx := w * 0.44
-	var hy := h * 0.58
+	# Силуэт метеостанции «Кедр-7» справа от центра
+	var hx: float = w * 0.44
+	var hy: float = h * 0.58
 	_photo_canvas.draw_rect(Rect2(hx, hy - 58.0, 108.0, 62.0), Color(0.16, 0.17, 0.17))
 	var roof := PackedVector2Array([
 		Vector2(hx - 8.0, hy - 58.0),
@@ -235,29 +267,38 @@ func _draw_zenit_photo() -> void:
 		Vector2(hx + 116.0, hy - 58.0),
 	])
 	_photo_canvas.draw_colored_polygon(roof, Color(0.12, 0.12, 0.13))
-	# Освещённое окно (пустое)
-	_photo_canvas.draw_rect(Rect2(hx + 22.0, hy - 40.0, 22.0, 24.0), Color(0.82, 0.82, 0.79))
-	# Мачта сбоку
+	# Освещённое окно с едва заметным силуэтом настольной ёлочки и пустой комнатой
+	_photo_canvas.draw_rect(Rect2(hx + 22.0, hy - 40.0, 24.0, 26.0), Color(0.84, 0.84, 0.80))
+	_photo_canvas.draw_line(Vector2(hx + 34.0, hy - 40.0), Vector2(hx + 34.0, hy - 14.0), Color(0.18, 0.18, 0.18), 1.5)
+	_photo_canvas.draw_line(Vector2(hx + 22.0, hy - 27.0), Vector2(hx + 46.0, hy - 27.0), Color(0.18, 0.18, 0.18), 1.5)
+	# Метеомачта сбоку
 	_photo_canvas.draw_line(Vector2(hx + 148.0, hy), Vector2(hx + 148.0, hy - 135.0), Color(0.12, 0.12, 0.13), 2.5)
-	# Фигура у кромки леса слева — слишком высокая и без шапки
-	var fx := w * 0.18
-	var fy := h * 0.63
-	_photo_canvas.draw_rect(Rect2(fx - 5.0, fy - 58.0, 10.0, 58.0), Color(0.05, 0.05, 0.05))
-	_photo_canvas.draw_circle(Vector2(fx, fy - 65.0), 5.5, Color(0.05, 0.05, 0.05))
+	# Фигура у кромки леса слева — неестественно высокая и без шапки
+	var fx: float = w * 0.18
+	var fy: float = h * 0.63
+	_photo_canvas.draw_rect(Rect2(fx - 5.0, fy - 62.0, 10.0, 62.0), Color(0.04, 0.04, 0.04))
+	_photo_canvas.draw_circle(Vector2(fx, fy - 69.0), 5.5, Color(0.04, 0.04, 0.04))
+	# Едва заметные белые точки глаз на ч/б плёнке
+	_photo_canvas.draw_circle(Vector2(fx - 2.0, fy - 69.5), 1.0, Color(0.90, 0.90, 0.88))
+	_photo_canvas.draw_circle(Vector2(fx + 2.0, fy - 69.5), 1.0, Color(0.90, 0.90, 0.88))
 	# Красный карандашный круг и стрелка куратора
-	_photo_canvas.draw_arc(Vector2(fx, fy - 34.0), 34.0, 0.0, TAU, 32, Color(0.75, 0.12, 0.10, 0.92), 2.6)
-	_photo_canvas.draw_line(Vector2(fx + 28.0, fy - 56.0), Vector2(fx + 62.0, fy - 86.0), Color(0.75, 0.12, 0.10, 0.92), 2.2)
-	# Плёночные царапины
-	for i in range(18):
-		var sx := rng.randf_range(0.0, w)
-		var sy := rng.randf_range(0.0, h)
-		_photo_canvas.draw_line(Vector2(sx, sy), Vector2(sx + rng.randf_range(-18.0, 18.0), sy + rng.randf_range(-3.0, 3.0)), Color(0.95, 0.95, 0.92, 0.18), 1.0)
+	_photo_canvas.draw_arc(Vector2(fx, fy - 36.0), 36.0, 0.0, TAU, 32, Color(0.75, 0.12, 0.10, 0.92), 2.6)
+	_photo_canvas.draw_line(Vector2(fx + 28.0, fy - 58.0), Vector2(fx + 62.0, fy - 88.0), Color(0.75, 0.12, 0.10, 0.92), 2.2)
+	# Снег в воздухе и плёночные царапины
+	for i: int in range(28):
+		var sx: float = rng.randf_range(0.0, w)
+		var sy: float = rng.randf_range(0.0, h)
+		if i < 16:
+			_photo_canvas.draw_line(Vector2(sx, sy), Vector2(sx + rng.randf_range(-16.0, 16.0), sy + rng.randf_range(-3.0, 3.0)), Color(0.95, 0.95, 0.92, 0.16), 1.0)
+		else:
+			_photo_canvas.draw_circle(Vector2(sx, sy), rng.randf_range(0.9, 1.8), Color(0.92, 0.92, 0.90, 0.28))
 
 
 func _build_undertaking_page() -> void:
 	var col := VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	col.add_theme_constant_override("separation", 12)
+	col.add_theme_constant_override(&"separation", 12)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pages_box.add_child(col)
 
 	var body := Label.new()
@@ -266,6 +307,7 @@ func _build_undertaking_page() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_font_size_override(&"font_size", 16)
 	body.add_theme_color_override(&"font_color", Color(0.11, 0.11, 0.11))
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(body)
 
 	_stamp_lbl = Label.new()
@@ -273,6 +315,7 @@ func _build_undertaking_page() -> void:
 	_stamp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_stamp_lbl.add_theme_font_size_override(&"font_size", 18)
 	_stamp_lbl.add_theme_color_override(&"font_color", Color(0.72, 0.12, 0.10) if _is_signed else Color(0.35, 0.33, 0.30))
+	_stamp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_stamp_lbl)
 
 
@@ -280,15 +323,15 @@ func _do_sign() -> void:
 	if _is_signed:
 		return
 	_is_signed = true
-	var a := AudioStreamPlayer.new()
-	a.stream = AudioDirector.cached_stream(STAMP_SFX)
-	a.volume_db = -3.0
-	add_child(a)
-	a.play()
-	a.finished.connect(a.queue_free)
+	_play_sfx(STAMP_SFX, -3.0, 0.95)
 	if _stamp_lbl != null:
 		_stamp_lbl.text = Loc.t(&"pc.doc.signed_stamp")
 		_stamp_lbl.add_theme_color_override(&"font_color", Color(0.72, 0.12, 0.10))
+	if _folder != null:
+		var base_pos: Vector2 = _folder.position
+		var tw := create_tween()
+		tw.tween_property(_folder, "position", base_pos + Vector2(0.0, 4.0), 0.04)
+		tw.tween_property(_folder, "position", base_pos, 0.09)
 	_sign_btn.visible = false
 	_close_btn.visible = true
 	_close_btn.text = Loc.t(&"pc.doc.done_btn")

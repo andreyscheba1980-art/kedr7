@@ -220,8 +220,11 @@ var _city_prologue: PrologueCity
 func _start_city_prologue() -> void:
 	_clear()
 	Director.reset()
+	if get_viewport() != null:
+		get_viewport().gui_release_focus()
 	_city_prologue = PrologueCity.new()
 	add_child(_city_prologue)
+	_city_prologue.request_mouse_capture.call_deferred()
 	_city_prologue.finished.connect(func() -> void:
 		if _city_prologue != null and is_instance_valid(_city_prologue):
 			remove_child(_city_prologue)

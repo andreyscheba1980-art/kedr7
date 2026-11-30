@@ -74,7 +74,7 @@ const S := {
 	&"ui.close_e": ["[E] закрыть", "[E] close"],
 
 	# --- Заставки и финалы ---
-	&"card.prologue": ["ПРОЛОГ: ПРИБЫТИЕ\n\nСеверный Урал, 1983. 21:00\nЗимник. До станции «Кедр-7» — триста с лишним метров по просеке.", "PROLOGUE: ARRIVAL\n\nNorthern Urals, 1983. 21:00\nThe winter road. Some three hundred metres of forest cut to Kedr-7 Station."],
+	&"card.prologue": ["ЧАСТЬ II · 14 НОЯБРЯ 1983\nДОРОГА НА ПЕРЕВАЛ\n\nСеверный Урал, 21:00\nЗимник. Вездеход Михалыча встал у края просеки — до станции «Кедр-7» триста с лишним метров.", "PART II · NOVEMBER 14, 1983\nTHE ROAD TO THE PASS\n\nNorthern Urals, 21:00\nThe winter road. Mikhalych's crawler stopped at the clearing — three hundred metres to Kedr-7 Station."],
 	&"card.prologue_morning": ["СЛЕДУЮЩЕЕ УТРО · 08:30\nДЕНЬ 1: ОБУЧЕНИЕ\n\nСтанция «Кедр-7».\nПора принять хозяйство.", "THE NEXT MORNING · 08:30\nDAY 1: TUTORIAL\n\nKedr-7 Station.\nTime to take over the station."],
 	&"card.day": ["ДЕНЬ %d\n\n%s", "DAY %d\n\n%s"],
 	&"card.night": ["НОЧЬ %d\n%s", "NIGHT %d\n%s"],
@@ -104,7 +104,7 @@ const S := {
 	# --- HUD, задачи ---
 	&"hud.night": ["НОЧЬ %d", "NIGHT %d"],
 	&"hud.day": ["ДЕНЬ %d", "DAY %d"],
-	&"hud.prologue": ["ПРОЛОГ", "PROLOGUE"],
+	&"hud.prologue": ["ЧАСТЬ II · ПЕРЕВАЛ", "PART II · PASS"],
 	&"hud.morning": ["УТРО", "MORNING"],
 	&"held.wood": ["В руках: охапка дров   G — бросить", "Carrying: firewood   G — drop"],
 	&"held.shovel": ["В руках: снеговая лопата   G — бросить", "Carrying: snow shovel   G — drop"],
@@ -3196,7 +3196,23 @@ The operator is not to be informed about the object.
 	&"pc.home.photo_thought": ["(Лена и Надька у фонтана прошлым летом. Полгода — и выедем из этой тесноты.)", "(Lena and Nadka by the fountain last summer. Six months — and we leave this cramped room.)"],
 	&"pc.home.lena_note": ["ЗАПИСКА ОТ ЛЕНЫ:\n\n«Витя, термос, сгущёнка и шерстяные носки уже в рюкзаке. Котлеты на плите, если голодный.\n\nНадька перед сном просила, чтобы папа привёз с севера большую кедровую шишку. Береги себя и не молчи, если будет связь. Ждём домой.»", "LENA'S NOTE:\n\n'Vitya, thermos, condensed milk and wool socks are already packed. Cutlets on the stove if you're hungry.\n\nNadka asked before bed if Daddy could bring back a big cedar cone from the north. Stay safe and call when you can. Waiting for you.'"],
 	&"pc.home.read_note_first": ["(Прочитаю сначала записку Лены на столе.)", "(Let me read Lena's note on the table first.)"],
-	&"pc.outro_transition": ["14 ноября 1983 г. · 40 километров до станции «Кедр-7»…", "November 14, 1983 · 40 kilometers to Kedr-7 Station…"]
+	&"pc.home.ny_branch": ["[E] Посмотреть на еловую ветку и мандарины", "[E] Look at the spruce branch and tangerines"],
+	&"pc.home.ny_thought": ["(Надька сама повесила снежинку и положила два мандарина к банке — чтобы папа не забыл про Новый год на севере.)", "(Nadka hung the paper snowflake and left two tangerines by the jar — so Daddy won't forget New Year's up north.)"],
+	&"pc.card.part": ["ЧАСТЬ I · 13 НОЯБРЯ 1983 · 21:10", "PART I · NOV 13, 1983 · 21:10"],
+	&"pc.card.place": ["СВЕРДЛОВСК · УГМС, КАБИНЕТ 415", "SVERDLOVSK · MET SERVICE, ROOM 415"],
+	&"pc.card.task": ["Виктор Мальцев, техник-метеоролог.\nПодпиши вечернюю сводку на столе и зайди в 420-й к полковнику Ветрову.", "Viktor Mal'tsev, weather technician.\nSign the evening summary on the desk and report to Colonel Vetrov in Room 420."],
+	&"pc.p.ny_tree": ["[E] Посмотреть на настольную ёлочку", "[E] Look at the desk spruce"],
+	&"pc.ny_tree_thought": ["(Костя нарядил ёлочку в трёхлитровой банке — говорит, забери с собой на «Кедр», Новый год там встречать.)", "(Kostya decorated a spruce in a three-liter jar — says to take it to Kedr since I'll spend New Year's there.)"],
+	&"pc.p.map_board": ["[E] Осмотреть синоптическую карту Урала", "[E] Inspect Urals synoptic map"],
+	&"pc.map_thought": ["(Красная булавка на самом севере области — точка «Кедр-7». Выше по карте только белое пятно и тайга.)", "(A red pin at the very top of the region — Site Kedr-7. Above it on the map, nothing but blank white taiga.)"],
+	&"pc.p.teletype": ["[E] Послушать телетайп", "[E] Listen to the teletype"],
+	&"pc.teletype_thought": ["(Лента стучит сухо и ровно: сводки по области. Только строка «Кедр-7» за 20:00 — пустая.)", "(The tape clatters steadily: regional weather reports. Only the 20:00 line for Kedr-7 is blank.)"],
+	&"pc.p.kiosk": ["[E] Взглянуть на витрину «Союзпечати»", "[E] Glance at the Soyuzpechat kiosk"],
+	&"pc.kiosk_thought": ["(Открытки «С Новым 1984 годом!», свежий номер газеты и гирлянда за стеклом. На станции до ближайшего киоска — сто вёрст по зимнику.)", "('Happy New Year 1984!' postcards, fresh papers, and a garland behind the glass. On the station, the nearest kiosk is a hundred miles of winter road away.)"],
+	&"pc.street.ny_thought": ["(Над проспектом уже натянули новогодние гирлянды. Через полтора месяца здесь зазвенят куранты, а я буду сидеть на перевале один.)", "(New Year garlands are already strung over the avenue. In six weeks the chimes will ring here while I sit alone on the pass.)"],
+	&"pc.street.steps_behind": ["(Кто-то идёт следом по снегу — шаг в шаг… Стоит остановиться, и за спиной сразу тишина.)", "(Someone is walking right behind me in the snow — step for step… The instant I stop, silence.)"],
+	&"pc.street.dog_bark": ["(Пёс у подворотни рвётся с поводка и злобно лает прямо в пустую темноту…)", "(The dog by the archway strains at its leash, barking furiously into the empty dark…)"],
+	&"pc.outro_transition": ["ЧАСТЬ II · 14 НОЯБРЯ 1983\nДОРОГА НА ПЕРЕВАЛ «КЕДР-7»", "PART II · NOVEMBER 14, 1983\nTHE ROAD TO KEDR-7 PASS"],
 }
 
 

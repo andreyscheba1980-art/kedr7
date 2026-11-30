@@ -9,60 +9,20 @@ const PORT = Number(process.env.PORT || 3000);
 
 const MODIFIED_FILES = [
   {
-    path: "scripts/world/horror_director.gd",
-    role: "[НОВЫЙ] 8 жёстких 3D-хоррор механик без спойлер-субтитров + 0.14с аудио-вакуум + темп с Ночи 1",
+    path: "scripts/prologue_city/prologue_city.gd",
+    role: "Фикс мыши (_input + call_deferred + MOUSE_FILTER_IGNORE) и фатального build_human; Часть I с интро-титром; светлый предновогодний каб. 415; навигация и ёлки/гирлянды; скримеры в лифте, холле и ночном Свердловске",
   },
   {
-    path: "scripts/world/station.gd",
-    role: "Подключение HorrorDirector, set_house_switch(), slam_living_door(), дрёма на койке, половица-предатель, сход снега и 13-й сигнал",
+    path: "scripts/prologue_city/prologue_dossier_ui.gd",
+    role: "Строгие типы Godot 4.7, MOUSE_FILTER_IGNORE на фоне/лейблах, тактильный звук бумаги/штампа и доработанный ч/б снимок «Зенита»",
   },
   {
-    path: "scripts/ui/hud.gd",
-    role: "3D-совместимый trigger_jumpscare_flash(with_face), запотевание оптики _warm_fog, CRT-рамка экранов, телеметрия смены и живые часы дрёмы",
-  },
-  {
-    path: "scripts/player/player.gd",
-    role: "Строб фонаря, jolt_look_toward(), крен при стрейфе, дыхание покоя, отдача при [E] и запотевание при входе в тепло",
-  },
-  {
-    path: "scripts/world/creature_rig.gd",
-    role: "Кросс-фейд 0.14с (0.0 для lunge), дыхание груди скелета, отшатывание глаз от луча фонаря и весомый процедурный шаг",
-  },
-  {
-    path: "scripts/world/night_tasks.gd",
-    role: "Позднее дежурство после сводки 02:00 (Ночи 2–6) с мягким закрытием в 04:55 и идемпотентным Radio.add_dynamic()",
-  },
-  {
-    path: "scripts/autoload/game.gd",
-    role: "all_reports_sent(), ускорение тихого времени после сводок (1.35×/1.12×), next_scripted_event_min() и advance_doze_minute()",
-  },
-  {
-    path: "scripts/ui/thermometer_ui.gd",
-    role: "Фикс перекрытия кнопок с КМ-1, латунный счётчик СВОДКА X/4 и быстрый срез [Q] с ловушками +36.6°C и -38.8°C",
-  },
-  {
-    path: "scripts/ui/wind_panel_ui.gd",
-    role: "Быстрый срез [Q] с пульта М-63М-1 прямо в КМ-1 с сохранением аномалий ветра",
-  },
-  {
-    path: "scripts/ui/snow_stake_ui.gd",
-    role: "Быстрый срез [Q] со снегомерной рейки в КМ-1 (требует свет и протирку инея)",
-  },
-  {
-    path: "scripts/ui/barograph_ui.gd",
-    role: "Быстрый срез [Q] с барографа М-22 (учитывает завод пружины, свет и залипание пера)",
-  },
-  {
-    path: "scripts/ui/closeup3d.gd",
-    role: "Ускоренная и широкая протирка инея/снега на стекле приборов + is_clear_enough()",
-  },
-  {
-    path: "scripts/ui/km_book.gd",
-    role: "Тактильная анимация записи карандашом animate_fill() в книжку КМ-1",
+    path: "scripts/main.gd",
+    role: "Сброс фокуса MainMenu + отложенный захват мыши при старте PrologueCity (с сохранением --autotest fast)",
   },
   {
     path: "scripts/loc/strings.gd",
-    role: "11 чистых UI-ключей (RU/EN) для [Q], счётчика сводки, дрёмы и экранов (без спойлеров хоррора)",
+    role: "Единая связка Часть I (Свердловск) → Часть II (Дорога на перевал, без слова «ПРОЛОГ») + все новые RU/EN ключи",
   },
 ];
 
