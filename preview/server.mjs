@@ -9,116 +9,60 @@ const PORT = Number(process.env.PORT || 3000);
 
 const MODIFIED_FILES = [
   {
-    path: "scripts/autoload/audio_mix.gd",
-    role: "3 акустические зоны (изба 360 Гц + тёплый реверб / сени 1150 Гц / двор 18 кГц) + фикс AudioMix.filter",
-  },
-  {
-    path: "scripts/director/director.gd",
-    role: "Окно мнимого покоя (45–65 с), in_calm_window(), force_relax() и выдох tension в RELAX",
-  },
-  {
-    path: "scripts/player/player.gd",
-    role: "Хруст снега по температуре (-15..-42°C), отдача динамо «Жучок» и микро-дрожь прицела в мороз",
-  },
-  {
-    path: "scripts/ui/barograph_ui.gd",
-    role: "Живой самописец М-22: кардиограмма пера при Ырке, тремор рычага и чернильная надпись на сетке",
-  },
-  {
-    path: "scripts/ui/darkroom_ui.gd",
-    role: "Скример #4 «Красный кадр» под 8× лупой (задержка 1.15 с, зум, визг, «ОН УЖЕ В ДОМЕ»)",
-  },
-  {
-    path: "scripts/ui/hud.gd",
-    role: "Аналоговый HUD 1983, 6Е1П с просадкой от ДЭС-8 и вспышка жёсткого скримера trigger_jumpscare_flash()",
-  },
-  {
-    path: "scripts/world/radio_orders.gd",
-    role: "Фальшивый приказ «Свердловск-44» (fake_vane_trap) с засадой Ырки у флюгера / закрытой тропы",
-  },
-  {
-    path: "scripts/world/zenit.gd",
-    role: "Проявка невидимого глазом силуэта на плёнке Зенит-Е с Ночи 2+ (18%/28%/36%)",
-  },
-  {
-    path: "assets/shaders/frost.gdshader",
-    role: "Процедурный отпечаток ладони и 5 пальцев снаружи (hand_reveal), подтаивающий в инее окна",
+    path: "scripts/world/horror_director.gd",
+    role: "[НОВЫЙ] 8 жёстких 3D-хоррор механик без спойлер-субтитров + 0.14с аудио-вакуум + темп с Ночи 1",
   },
   {
     path: "scripts/world/station.gd",
-    role: "Самовар/ледяной чай, пар в сенях, 22-с просадка ДЭС-8, ладонь на стекле, 3 зоны звука и Скримеры #1/#2",
+    role: "Подключение HorrorDirector, set_house_switch(), slam_living_door(), дрёма на койке, половица-предатель, сход снега и 13-й сигнал",
   },
   {
-    path: "scripts/world/yard.gd",
-    role: "Следы от ледника к окну в метель, периферийный Жердяй в 12 FPS и Скример #3 в будке +36.6°C",
+    path: "scripts/ui/hud.gd",
+    role: "3D-совместимый trigger_jumpscare_flash(with_face), запотевание оптики _warm_fog, CRT-рамка экранов, телеметрия смены и живые часы дрёмы",
   },
   {
-    path: "scripts/world/anomalies.gd",
-    role: "Аномалия frozen_tea (ледяной чай и почерневший мандарин) + 5 дворовых/домовых микро-аномалий",
+    path: "scripts/player/player.gd",
+    role: "Строб фонаря, jolt_look_toward(), крен при стрейфе, дыхание покоя, отдача при [E] и запотевание при входе в тепло",
   },
   {
-    path: "scripts/world/yrka.gd",
-    role: "Акустический вакуум в CALLING и просадка динамо-фонаря в PRESSURE",
+    path: "scripts/world/creature_rig.gd",
+    role: "Кросс-фейд 0.14с (0.0 для lunge), дыхание груди скелета, отшатывание глаз от луча фонаря и весомый процедурный шаг",
   },
   {
-    path: "scripts/data/phases.gd",
-    role: "Расписание fake_vane_trap на Ночах 3–4, темп смен и активная Ырка",
+    path: "scripts/world/night_tasks.gd",
+    role: "Позднее дежурство после сводки 02:00 (Ночи 2–6) с мягким закрытием в 04:55 и идемпотентным Radio.add_dynamic()",
+  },
+  {
+    path: "scripts/autoload/game.gd",
+    role: "all_reports_sent(), ускорение тихого времени после сводок (1.35×/1.12×), next_scripted_event_min() и advance_doze_minute()",
+  },
+  {
+    path: "scripts/ui/thermometer_ui.gd",
+    role: "Фикс перекрытия кнопок с КМ-1, латунный счётчик СВОДКА X/4 и быстрый срез [Q] с ловушками +36.6°C и -38.8°C",
+  },
+  {
+    path: "scripts/ui/wind_panel_ui.gd",
+    role: "Быстрый срез [Q] с пульта М-63М-1 прямо в КМ-1 с сохранением аномалий ветра",
+  },
+  {
+    path: "scripts/ui/snow_stake_ui.gd",
+    role: "Быстрый срез [Q] со снегомерной рейки в КМ-1 (требует свет и протирку инея)",
+  },
+  {
+    path: "scripts/ui/barograph_ui.gd",
+    role: "Быстрый срез [Q] с барографа М-22 (учитывает завод пружины, свет и залипание пера)",
+  },
+  {
+    path: "scripts/ui/closeup3d.gd",
+    role: "Ускоренная и широкая протирка инея/снега на стекле приборов + is_clear_enough()",
+  },
+  {
+    path: "scripts/ui/km_book.gd",
+    role: "Тактильная анимация записи карандашом animate_fill() в книжку КМ-1",
   },
   {
     path: "scripts/loc/strings.gd",
-    role: "Все новые ключи субтитров, приказов, самовара, самописца и 4 скримеров (RU/EN)",
-  },
-  {
-    path: "scripts/ui/journal_tm1_ui.gd",
-    role: "Журнал ТМ-1: авто-зона по локации, счётчики, звук пера и рукописная лента аномалий",
-  },
-  {
-    path: "scripts/ui/main_menu.gd",
-    role: "Главное меню: эмалевый ГОСТ-шильдик с заклёпками и пульсирующим диодом дежурства",
-  },
-  {
-    path: "scripts/ui/pause_menu.gd",
-    role: "Меню паузы: унификация с Главным меню на TelemetryButton и шильдике смены",
-  },
-  {
-    path: "scripts/ui/ui_kit.gd",
-    role: "Чистая типографика UI (мягкая обводка 2px, эмалевые кнопки и поля)",
-  },
-  {
-    path: "tools/blender/bake_kedr_props.py",
-    role: "Автосборщик Blender (4.x/5.2): запекание всех новых low-poly .glb в assets/models/kedr/",
-  },
-  {
-    path: "tools/blender/new_year_table.py",
-    role: "Новогодний стол: ель в 3-л банке (дождик + игрушки), шампанское/мандарин/стакан, тульский самовар",
-  },
-  {
-    path: "tools/blender/yard_buildings.py",
-    role: "Двор + изба: инфо-щит с картой кордона и ТБ, конура, ледник + крышка люка, русская печь",
-  },
-  {
-    path: "tools/blender/outhouse.py",
-    role: "Станционная уборная: наборные доски со щелями, петли, скоба, щеколда, козырёк со снегом",
-  },
-  {
-    path: "tools/blender/stove.py",
-    role: "Кирпичная печь: чугунная варочная плита с 2 конфорками и рельефная топочная дверца ДТ-3",
-  },
-  {
-    path: "scripts/world/models.gd",
-    role: "Поддержка полупрозрачного стекла GLB (3-л банка, гранёный стакан) и alpha-scissor без артефактов",
-  },
-  {
-    path: "scripts/world/props.gd",
-    role: "Подключение GLB-моделей Блока 1/2 и печей + сохранение узлов всех дворовых аномалий",
-  },
-  {
-    path: "assets/shaders/trodden_path.gdshader",
-    role: "Шейдер бесшовных троп (blend_mix из main + depth_bias + мягкий край)",
-  },
-  {
-    path: "scripts/world/footprints.gd",
-    role: "Следы в снегу (синхронизировано с актуальным main)",
+    role: "11 чистых UI-ключей (RU/EN) для [Q], счётчика сводки, дрёмы и экранов (без спойлеров хоррора)",
   },
 ];
 

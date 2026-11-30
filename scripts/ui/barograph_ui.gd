@@ -89,7 +89,7 @@ func _ready() -> void:
 	if Game.notebook.has(&"baro"):
 		_book.set_value(0, float(Game.notebook[&"baro"]["v"]))
 		_book.set_value(1, float(Game.notebook[&"baro_tend"]["v"]))
-	ThermometerUI.add_buttons(self, Game.notebook.has(&"baro"), _write, _close)
+	ThermometerUI.add_buttons(self, Game.notebook.has(&"baro"), _write, _close, _quick_read)
 	_hint = ThermometerUI.hint_label(self)
 	_hint.text = Loc.t(&"barograph.hint")
 
@@ -594,9 +594,27 @@ func _write() -> void:
 	_close()
 
 
+func _quick_read() -> void:
+	if _done or _cu == null:
+		return
+	if not Game.barograph_live():
+		Game.hud.subtitle(Loc.t(&"barograph.stopped"), 3.0)
+		return
+	if not (_cu.can_see() or _room_lit()):
+		Game.hud.subtitle(Loc.t(&"inst.need_light"), 3.0)
+		return
+	var p_read := _truth + (_dead_band if not _tapped else 0.0)
+	if not _tapped:
+		Game.hud.subtitle(Loc.t(&"barograph.stuck_friction"), 3.2)
+	_book.animate_fill([p_read, _truth_tend])
+
+
 func handle_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_cancel"):
 		_close()
+		return
+	if event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_Q:
+		_quick_read()
 		return
 	if event.is_action_pressed(&"crank"):
 		_wind_mechanism()

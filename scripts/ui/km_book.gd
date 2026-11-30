@@ -130,6 +130,17 @@ func set_value(r: int, v: float) -> void:
 	_redraw()
 
 
+## Тактильное заполнение книжки КМ-1 при снятии отсчёта [Q]: лёгкий наклон листа и щелчок карандаша.
+func animate_fill(values: Array) -> void:
+	var n := mini(values.size(), rows.size())
+	for r in n:
+		set_value(r, float(values[r]))
+	Game.audio.play_2d(TICK_SFX, -10.0)
+	var tw := create_tween()
+	tw.tween_property(self, "rotation_degrees", -2.2, 0.07).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(self, "rotation_degrees", -0.8, 0.14).set_trans(Tween.TRANS_BACK)
+
+
 # --- Правка -----------------------------------------------------------------------------
 
 func select(i: int) -> void:

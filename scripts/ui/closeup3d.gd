@@ -134,9 +134,12 @@ class Frost:
 	var tex: ImageTexture
 	var size := Vector2.ONE
 	var _dirty := false
+	var _init_amount := 0.0
+	var wiped_effort := 0.0
 
 	func _init(p_size: Vector2, amount: float, res := Vector2i(24, 160)) -> void:
 		size = p_size
+		_init_amount = amount
 		var q := QuadMesh.new()
 		q.size = p_size
 		mesh = q
@@ -164,6 +167,9 @@ class Frost:
 		material_override = m
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+	func is_clear_enough() -> bool:
+		return _init_amount < 0.25 or wiped_effort >= 0.32
+
 	## Стереть рукавицей вокруг локальной точки (в плоскости квадрата).
 	func wipe(local: Vector3, delta: float) -> bool:
 		var u := local.x / size.x + 0.5
@@ -171,7 +177,7 @@ class Frost:
 		if u < -0.05 or u > 1.05 or v < -0.05 or v > 1.05:
 			return false
 		var cell := Vector2(u * img.get_width(), v * img.get_height())
-		var r := Vector2(img.get_width() * 0.6, img.get_width() * 0.35 * (size.x / size.y) * float(img.get_height()) / img.get_width())
+		var r := Vector2(img.get_width() * 0.78, img.get_width() * 0.48 * (size.x / size.y) * float(img.get_height()) / img.get_width())
 		var hit := false
 		for y in range(maxi(0, int(cell.y - r.y)), mini(img.get_height(), int(cell.y + r.y) + 1)):
 			for x in range(maxi(0, int(cell.x - r.x)), mini(img.get_width(), int(cell.x + r.x) + 1)):
@@ -181,10 +187,11 @@ class Frost:
 				var c := img.get_pixel(x, y)
 				if c.a <= 0.0:
 					continue
-				c.a = maxf(0.0, c.a - delta * 3.5 * (1.0 - d))
+				c.a = maxf(0.0, c.a - delta * 6.8 * (1.0 - d))
 				img.set_pixel(x, y, c)
 				hit = true
 		if hit:
+			wiped_effort += delta
 			_dirty = true
 		return hit
 

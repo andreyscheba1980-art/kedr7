@@ -31,6 +31,8 @@ var _t := 0.0
 var _twitch_t := 0.0
 var _twitch_target := Vector3.ZERO
 var _twitch_now := Vector3.ZERO
+var _eye_lit_prev := 0.0
+var _flinch_t := 0.0
 var _rng := RandomNumberGenerator.new()
 
 ## Скелетная версия (модель из Блендера с клипами). Без неё работает старая «шарнирная» анимация.
@@ -97,6 +99,10 @@ func _update_eyeshine() -> void:
 		if d < 30.0 and d > 0.01:
 			k = pow(maxf((-p.camera.global_basis.z).dot(to_mob / d), 0.0), 18.0) * clampf(1.4 - d / 30.0, 0.0, 1.0)
 	set_eye_glow(maxf(k * 2.8, eye_glow_min))
+	if k > 0.55 and _eye_lit_prev <= 0.25 and _flinch_t <= 0.0 and twitch > 0.1:
+		_flinch_t = 0.35
+		_twitch_target = Vector3(_rng.randf_range(-0.22, 0.18), _rng.randf_range(-0.48, 0.48), _rng.randf_range(-0.32, 0.32)) * maxf(twitch, 0.65)
+	_eye_lit_prev = k
 
 
 func add_pivot(id: StringName, node: Node3D) -> void:
@@ -151,7 +157,8 @@ func _play(n: StringName) -> void:
 	if _clip == n or not anim.has_animation(n):
 		return
 	_clip = n
-	anim.play(n, blend_time)
+	var bt := 0.0 if n == &"lunge" else (blend_time if blend_time > 0.0 else 0.14)
+	anim.play(n, bt)
 	if n != &"lunge":
 		anim.seek(_rng.randf() * anim.get_animation(n).length, true)
 
@@ -237,9 +244,13 @@ func _process(delta: float) -> void:
 		else:
 			do_step = false
 
+	if _flinch_t > 0.0:
+		_flinch_t = maxf(_flinch_t - delta, 0.0)
+
 	var swing := sin(_t * gait_speed) * gait
-	_rot(&"LegL", Vector3(swing * 0.75, 0, 0))
-	_rot(&"LegR", Vector3(-swing * 0.75, 0, 0))
+	var stride_bob := absf(cos(_t * gait_speed)) * gait
+	_rot(&"LegL", Vector3(swing * 0.78, 0, 0))
+	_rot(&"LegR", Vector3(-swing * 0.78, 0, 0))
 
 	# Плавное сведение поворота головы к цели
 	head_look_yaw = lerp_angle(head_look_yaw, head_look_target_yaw, minf(delta * 4.5, 1.0))
@@ -256,16 +267,17 @@ func _process(delta: float) -> void:
 			_rot(&"ArmR", Vector3(-vibe * 0.008 + sin(_t * 1.1 + 1.0) * 0.015 * breath - gest, 0, -gest * 0.4))
 			_rot(&"Chest", Vector3(sin(_t * 1.6) * 0.02 * breath + vibe * 0.004 + sin(_t * 2.2) * 0.03 * tk, sin(_t * 1.4) * 0.05 * tk, 0))
 		else:
-			_rot(&"ArmL", Vector3(-swing * 0.9 + sin(_t * 1.3) * 0.03 * breath, 0, 0))
-			_rot(&"ArmR", Vector3(swing * 0.9 + sin(_t * 1.1 + 1.0) * 0.03 * breath, 0, 0))
-			_rot(&"Chest", Vector3(sin(_t * 1.6) * 0.02 * breath, 0, 0))
+			var arm_lag := sin(_t * gait_speed - 0.35) * gait
+			_rot(&"ArmL", Vector3(-arm_lag * 0.92 + sin(_t * 1.3) * 0.03 * breath, 0, -gait * 0.06))
+			_rot(&"ArmR", Vector3(arm_lag * 0.92 + sin(_t * 1.1 + 1.0) * 0.03 * breath, 0, gait * 0.06))
+			_rot(&"Chest", Vector3(sin(_t * 1.6) * 0.024 * breath + gait * 0.11 + stride_bob * 0.04, swing * 0.14, swing * 0.05))
 
 		# Голова: редкие резкие подёргивания — как у птицы + плавный взгляд на цель
 		_twitch_t -= (1.0 / stepped_hz) if stepped_mode else delta
 		if _twitch_t <= 0.0:
 			_twitch_t = _rng.randf_range(0.35, 1.8)
 			_twitch_target = Vector3(_rng.randf_range(-0.35, 0.35), _rng.randf_range(-0.45, 0.45), _rng.randf_range(-0.35, 0.35)) * twitch
-		_twitch_now = _twitch_now.lerp(_twitch_target, 0.45 if stepped_mode else minf(delta * 18.0, 1.0))
+		_twitch_now = _twitch_now.lerp(_twitch_target, 0.55 if _flinch_t > 0.0 else (0.45 if stepped_mode else minf(delta * 18.0, 1.0)))
 		var nod := sin(_t * 4.2) * 0.07 * clampf(talk, 0.0, 1.0)
 		_rot(&"Head", _twitch_now + Vector3(swing * 0.1 + head_look_pitch + nod, head_look_yaw, 0))
 		var chat := absf(sin(_t * 11.0)) * 0.22 * clampf(talk, 0.0, 1.0)
@@ -274,10 +286,13 @@ func _process(delta: float) -> void:
 
 ## Дыхание и моргание — поверх клипа (через _bone_add, применяется на шаге анимации).
 func _tick_alive(delta: float) -> void:
-	if breathe_amp > 0.0:
+	if _flinch_t > 0.0:
+		_flinch_t = maxf(_flinch_t - delta, 0.0)
+	var b_amp := breathe_amp if breathe_amp > 0.0 else (0.018 * clampf(breath, 0.0, 1.0))
+	if b_amp > 0.0:
 		var b := sin(_t * 1.35)
-		_alive_add[&"chest"] = Quaternion(Vector3.RIGHT, b * breathe_amp)
-		_alive_add[&"spine"] = Quaternion(Vector3.RIGHT, sin(_t * 1.35 - 0.5) * breathe_amp * 0.45)
+		_alive_add[&"chest"] = Quaternion(Vector3.RIGHT, b * b_amp)
+		_alive_add[&"spine"] = Quaternion(Vector3.RIGHT, sin(_t * 1.35 - 0.5) * b_amp * 0.45)
 	if _lids.is_empty():
 		return
 	_blink_t -= delta

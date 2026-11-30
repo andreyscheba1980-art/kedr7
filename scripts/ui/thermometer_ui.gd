@@ -72,11 +72,11 @@ func _ready() -> void:
 				Game.hud.subtitle(Loc.t(&"sub.psychrometer_dark_liquid"), 5.0)
 		)
 	_mode_btn = UiStyle.text_button(Loc.p("[Tab] ТМ-9 (-70°C)", "[Tab] TM-9 (-70°C)"), _toggle_tm9)
-	UiKit.place(self, _mode_btn, 0.5, 0.5, 0.5, 0.5, -500, 230, -260, 266)
+	UiKit.place(self, _mode_btn, 0.5, 0.5, 0.5, 0.5, -500, 230, -305, 266)
 	_nail_btn = UiStyle.text_button(Loc.t(&"thermo.nail_hang"), _toggle_lantern_nail)
-	UiKit.place(self, _nail_btn, 0.5, 0.5, 0.5, 0.5, -250, 230, 20, 266)
+	UiKit.place(self, _nail_btn, 0.5, 0.5, 0.5, 0.5, -297, 230, -102, 266)
 	_shake_btn = UiStyle.text_button(Loc.t(&"thermo.shake_max"), _shake_max_thermo)
-	UiKit.place(self, _shake_btn, 0.5, 0.5, 0.5, 0.5, 30, 230, 310, 266)
+	UiKit.place(self, _shake_btn, 0.5, 0.5, 0.5, 0.5, -94, 230, 105, 266)
 
 	_nail_audio = AudioStreamPlayer.new()
 	if ResourceLoader.exists("res://assets/sfx/cc0/wind_indoor_loop.ogg"):
@@ -105,7 +105,7 @@ func _ready() -> void:
 		_book.set_value(0, float(Game.notebook[&"temp_dry"]["v"]))
 		_book.set_value(1, float(Game.notebook[&"temp_wet"]["v"]))
 
-	add_buttons(self, Game.notebook.has(&"temp_dry"), _write, func() -> void: closed.emit())
+	add_buttons(self, Game.notebook.has(&"temp_dry"), _write, func() -> void: closed.emit(), _quick_read)
 	_hint = hint_label(self)
 	Game.audio.play_2d("res://assets/sfx/door_handle.ogg", -10.0)   # дверца будки
 	if _tm4_frozen:
@@ -446,18 +446,24 @@ static func backdrop(owner: Control) -> void:
 	UiKit.place(owner, r, 0, 0, 1, 1, 0, 0, 0, 0)
 
 
-## Кнопки под книжкой — общие для всех приборов: «Записать» — штампом, «Закрыть» — машинописью.
-static func add_buttons(owner: Control, again: bool, on_write: Callable, on_close: Callable) -> void:
+## Кнопки под книжкой — общие для всех приборов: «Записать» — штампом, «Закрыть» — машинописью, [Q] — быстрый отсчёт.
+static func add_buttons(owner: Control, again: bool, on_write: Callable, on_close: Callable, on_quick := Callable()) -> void:
 	var write_btn := UiStyle.stamp_button(Loc.t(&"thermo.write_again" if again else &"thermo.write").to_upper(), on_write)
-	UiKit.place(owner, write_btn, 0.5, 0.5, 0.5, 0.5, 110, 196, 315, 238)
+	UiKit.place(owner, write_btn, 0.5, 0.5, 0.5, 0.5, 120, 196, 320, 238)
 	var close_btn := UiStyle.text_button(Loc.t(&"thermo.close_key"), on_close)
-	UiKit.place(owner, close_btn, 0.5, 0.5, 0.5, 0.5, 325, 196, 455, 238)
+	UiKit.place(owner, close_btn, 0.5, 0.5, 0.5, 0.5, 328, 196, 465, 238)
+	if on_quick.is_valid():
+		var quick_btn := UiStyle.text_button(Loc.t(&"inst.quick_read"), on_quick)
+		UiKit.place(owner, quick_btn, 0.5, 0.5, 0.5, 0.5, 120, 244, 465, 278)
 
 
-## Латунный шильдик прибора над кадром.
+## Латунный шильдик прибора над кадром + счётчик прогресса сводки справа.
 static func title_plate(owner: Control, text: String) -> void:
 	var plate := UiStyle.brass_plate(text, 17)
 	UiKit.place(owner, plate, 0.5, 0.5, 0.5, 0.5, -500, -318, -500, -286)
+	if Game.READING_KEYS.size() > 0:
+		var prog := UiStyle.brass_plate(Loc.t(&"inst.progress", [Game.readings_count(), Game.READING_KEYS.size()]), 15)
+		UiKit.place(owner, prog, 0.5, 0.5, 0.5, 0.5, 280, -318, 465, -286)
 
 
 ## Подсказка по клавишам — машинописью над кадром.
@@ -661,9 +667,41 @@ static func fmt(v: float, decimals: int) -> String:
 	return ("−" if v < 0.0 else "+" if v > 0.0 else "") + s
 
 
+func _quick_read() -> void:
+	if _done or _close == null:
+		return
+	if not _close.can_see():
+		Game.hud.subtitle(Loc.t(&"inst.need_light"), 3.0)
+		return
+	var frost_ok := true
+	for f: Closeup3D.Frost in _frost:
+		if not f.is_clear_enough():
+			frost_ok = false
+			break
+	if not frost_ok:
+		Game.hud.subtitle(Loc.t(&"inst.need_wipe"), 3.0)
+		return
+	if _fever and not _fever_seen:
+		_fever_seen = true
+		if Game.anomalies != null:
+			Game.anomalies.occur(&"therm_366")
+		Game.audio.play_2d("res://assets/audio/sub_drop.ogg", 0.0)
+		Director.add_tension(14.0, "аномалия термометра +36.6")
+		Game.add_fatigue(4.0)
+		Game.hud.subtitle(Loc.t(&"sub.fever_meteo"), 4.5)
+	var dry_val := _shown.x
+	if _tm4_frozen and not _use_tm9:
+		dry_val = -38.8
+		Game.hud.subtitle(Loc.p("ТМ-4 замерз на -38.8°C! Переключитесь на ТМ-9 [Tab] перед записью.", "TM-4 frozen at -38.8°C! Switch to TM-9 [Tab] before writing."), 4.0)
+	_book.animate_fill([dry_val, _shown.y])
+
+
 func handle_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		closed.emit()
+		return
+	if event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_Q:
+		_quick_read()
 		return
 	if event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_TAB:
 		_toggle_tm9()

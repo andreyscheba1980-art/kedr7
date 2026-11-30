@@ -64,7 +64,7 @@ func _ready() -> void:
 		_book.set_value(0, float(Game.notebook[&"wind_speed"]["v"]))
 		_book.set_value(1, float(Game.notebook[&"wind_gust"]["v"]))
 		_book.set_value(2, float(Game.notebook[&"wind_dir"]["v"]))
-	ThermometerUI.add_buttons(self, Game.notebook.has(&"wind_speed"), _write, func() -> void: closed.emit())
+	ThermometerUI.add_buttons(self, Game.notebook.has(&"wind_speed"), _write, func() -> void: closed.emit(), _quick_read)
 	_hint = ThermometerUI.hint_label(self)
 	_hint.text = Loc.t(&"pult.hint")
 
@@ -130,9 +130,18 @@ func _write() -> void:
 	closed.emit()
 
 
+func _quick_read() -> void:
+	if _done:
+		return
+	_book.animate_fill([roundf(_speed), roundf(_gusts), float(rumb_of(_az))])
+
+
 func handle_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		closed.emit()
+		return
+	if event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_Q:
+		_quick_read()
 		return
 	if (event is InputEventKey and event.pressed and ((event as InputEventKey).keycode == KEY_ENTER or (event as InputEventKey).keycode == KEY_KP_ENTER)) \
 			or (event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_Y):

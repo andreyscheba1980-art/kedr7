@@ -121,7 +121,7 @@ func _ready() -> void:
 	_book.setup([{"label": Loc.t(&"snow.row"), "cells": [&"digit", &"digit", &"digit"], "unit": Loc.t(&"snow.cm")}])
 	if Game.notebook.has(&"snow"):
 		_book.set_value(0, float(Game.notebook[&"snow"]["v"]))
-	ThermometerUI.add_buttons(self, Game.notebook.has(&"snow"), _write, func() -> void: closed.emit())
+	ThermometerUI.add_buttons(self, Game.notebook.has(&"snow"), _write, func() -> void: closed.emit(), _quick_read)
 	_hint = ThermometerUI.hint_label(self)
 
 
@@ -182,9 +182,24 @@ func _write() -> void:
 	closed.emit()
 
 
+func _quick_read() -> void:
+	if _done or _close == null:
+		return
+	if not _close.can_see():
+		Game.hud.subtitle(Loc.t(&"inst.need_light"), 3.0)
+		return
+	if _frost != null and not _frost.is_clear_enough():
+		Game.hud.subtitle(Loc.t(&"inst.need_wipe"), 3.0)
+		return
+	_book.animate_fill([roundf(_truth)])
+
+
 func handle_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		closed.emit()
+		return
+	if event is InputEventKey and event.pressed and (event as InputEventKey).keycode == KEY_Q:
+		_quick_read()
 		return
 	if event.is_action_pressed(&"flashlight") and Game.player != null:
 		Game.player.toggle_flashlight()

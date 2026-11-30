@@ -8,6 +8,7 @@ const VOICE := "res://assets/audio/voice_mainland.ogg"
 const RADIO_POS := Vector3(3.15, 1.0, 0.4)
 const ISSUE_FALLBACK_MIN := 300       ## 01:00 — если сводку на 00:00 так и не передали
 const DEADLINE_MIN := 415             ## 02:55
+const LATE_DEADLINE_MIN := 535        ## 04:55 — дополнительный предутренний наряд (без штрафа)
 const BEACON_HOLD := 5.0
 const CONTROL_HOLD := 3.0
 
@@ -30,6 +31,8 @@ var control_heard := false
 
 var _issued := false
 var _closed := false
+var _late_issued := false
+var _late_closed := false
 var _lock_t := 0.0
 
 
@@ -75,13 +78,49 @@ func _on_report_sent(index: int) -> void:
 		# Большая Земля уже закончила ответ по сводке; даём небольшую паузу в эфире
 		await get_tree().create_timer(3.0, false).timeout
 		_issue()
+	elif index >= 1 and not _late_issued and Game.night >= 2 and Game.night <= 6:
+		# После 02:00 сводки — одно добровольное предутреннее дело, чтобы остаток ночи не пустовал
+		await get_tree().create_timer(9.0, false).timeout
+		_issue_late()
 
 
 func _on_minute(m: int) -> void:
 	if not _issued and m >= ISSUE_FALLBACK_MIN and Game.reports_sent == 0:
 		_issue()
-	if _issued and not _closed and m >= DEADLINE_MIN:
+	if _issued and not _closed and not _late_issued and m >= DEADLINE_MIN:
 		_close()
+	if _late_issued and not _late_closed and m >= LATE_DEADLINE_MIN:
+		_close_late()
+
+
+func _ensure_radio_params(rng: RandomNumberGenerator) -> void:
+	if beacon_range == Vector2i.ZERO:
+		beacon_range.x = rng.randi_range(36, 82) * 100
+		beacon_range.y = beacon_range.x + 400
+	if control_freq == 0:
+		control_freq = rng.randi_range(31, 88) * 100 + 50
+		for _try in range(20):
+			if Signals.is_free(float(control_freq)):
+				break
+			control_freq = rng.randi_range(31, 88) * 100 + 50
+	if control_group == "":
+		# Цифры — только те, что есть в озвучке станции (пока нет «девяти», группа без неё).
+		var digits := NumbersVoice.digit_pool()
+		if digits.size() < 4:
+			digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+		var nz := digits.filter(func(d: int) -> bool: return d != 0)
+		control_group = "%d-%d-%d-%d" % [nz[rng.randi() % nz.size()], digits[rng.randi() % digits.size()],
+			digits[rng.randi() % digits.size()], nz[rng.randi() % nz.size()]]
+	if Game.radio != null:
+		if is_active(&"beacon"):
+			var bf := rng.randf_range(beacon_range.x + 30.0, beacon_range.y - 30.0)
+			for _try in range(20):
+				if Signals.is_free(bf) and absf(bf - control_freq) > 60.0:
+					break
+				bf = rng.randf_range(beacon_range.x + 30.0, beacon_range.y - 30.0)
+			Game.radio.add_dynamic(&"beacon", bf)
+		if is_active(&"callsign"):
+			Game.radio.add_dynamic(&"control", float(control_freq))
 
 
 func _issue() -> void:
@@ -104,31 +143,34 @@ func _issue() -> void:
 	var count := 1 if Game.night <= 1 else 2
 	for i in range(mini(count, pool.size())):
 		active.append(pool[i] as StringName)
-	beacon_range.x = rng.randi_range(36, 82) * 100
-	beacon_range.y = beacon_range.x + 400
-	control_freq = rng.randi_range(31, 88) * 100 + 50
-	for _try in range(20):
-		if Signals.is_free(float(control_freq)):
-			break
-		control_freq = rng.randi_range(31, 88) * 100 + 50
-	# Цифры — только те, что есть в озвучке станции (пока нет «девяти», группа без неё).
-	var digits := NumbersVoice.digit_pool()
-	if digits.size() < 4:
-		digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
-	var nz := digits.filter(func(d: int) -> bool: return d != 0)
-	control_group = "%d-%d-%d-%d" % [nz[rng.randi() % nz.size()], digits[rng.randi() % digits.size()],
-		digits[rng.randi() % digits.size()], nz[rng.randi() % nz.size()]]
-	if is_active(&"beacon"):
-		var bf := rng.randf_range(beacon_range.x + 30.0, beacon_range.y - 30.0)
-		for _try in range(20):
-			if Signals.is_free(bf) and absf(bf - control_freq) > 60.0:
-				break
-			bf = rng.randf_range(beacon_range.x + 30.0, beacon_range.y - 30.0)
-		Game.radio.add_dynamic(&"beacon", bf)
-	if is_active(&"callsign"):
-		Game.radio.add_dynamic(&"control", float(control_freq))
+	_ensure_radio_params(rng)
 	for id in active:
 		_apply(id, true)
+	_announce()
+
+
+func _issue_late() -> void:
+	if _late_issued or Game.shift_over or Game.dead or Game.shift_minutes >= LATE_DEADLINE_MIN - 20.0:
+		return
+	if not active.is_empty():
+		return
+	while Game.radio != null and (Game.radio._busy or Game.radio.is_voice_busy()):
+		await get_tree().create_timer(1.0, false).timeout
+		if _late_issued or Game.shift_over or Game.dead:
+			return
+	_late_issued = true
+	var candidates: Array[StringName] = []
+	for id: StringName in POOL_LATE:
+		if not done.has(id) and not active.has(id):
+			candidates.append(id)
+	if candidates.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = Game.run_seed + 313 + Game.night * 17
+	var pick := candidates[rng.randi() % candidates.size()]
+	active.append(pick)
+	_ensure_radio_params(rng)
+	_apply(pick, true)
 	_announce()
 
 
@@ -157,6 +199,16 @@ func _close() -> void:
 	Game.hud.subtitle(Loc.t(&"semenov.near", [Loc.t(&"task.fail")]) if Game.is_home() else Loc.t(&"hal.radio_far"), 5.0)
 	Director.add_tension(12.0, "задания не выполнены")
 	Game.add_fatigue(6.0)
+	for id in active.duplicate():
+		_apply(id, false)
+	active.clear()
+
+
+func _close_late() -> void:
+	_late_closed = true
+	if active.is_empty():
+		return
+	# Добровольный предутренний наряд снимается перед рассветом без штрафов
 	for id in active.duplicate():
 		_apply(id, false)
 	active.clear()

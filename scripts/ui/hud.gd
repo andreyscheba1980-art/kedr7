@@ -35,12 +35,19 @@ var _black: ColorRect
 var _red: ColorRect
 var _face: TextureRect
 var _screen: ColorRect
+var _screen_fx: _ScreenFrameFX
 var _screen_card: PanelContainer
+var _screen_card_sb: StyleBoxFlat
+var _screen_hdr: Label
 var _screen_meta: Label
+var _screen_rule: ColorRect
 var _screen_label: Label
+var _screen_stats: Label
+var _screen_continue: Label
 var _screen_tip: Label
 var _screen_tween: Tween
 var _frost: TextureRect
+var _warm_fog: ColorRect
 var _dark_vignette: TextureRect
 var _breath_vignette: TextureRect
 var _held_label: Label
@@ -84,6 +91,11 @@ func _ready() -> void:
 	_frost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_frost.modulate.a = 0.0
 	_place(_frost, 0, 0, 1, 1, 0, 0, 0, 0)
+
+	_warm_fog = ColorRect.new()
+	_warm_fog.color = Color(0.84, 0.90, 0.96, 0.0)
+	_warm_fog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(_warm_fog, 0, 0, 1, 1, 0, 0, 0, 0)
 
 	_dark_vignette = TextureRect.new()
 	_dark_vignette.texture = _vignette_texture()
@@ -179,39 +191,43 @@ func _ready() -> void:
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(_screen, 0, 0, 1, 1, 0, 0, 0, 0)
 
+	_screen_fx = _ScreenFrameFX.new()
+	_screen_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.place(_screen, _screen_fx, 0, 0, 1, 1, 0, 0, 0, 0)
+
 	_screen_card = PanelContainer.new()
-	var sc_sb := StyleBoxFlat.new()
-	sc_sb.bg_color = Color(0.042, 0.055, 0.058, 0.96)
-	sc_sb.border_color = Color(0.38, 0.34, 0.24, 0.72)
-	sc_sb.set_border_width_all(1)
-	sc_sb.content_margin_left = 36
-	sc_sb.content_margin_right = 36
-	sc_sb.content_margin_top = 26
-	sc_sb.content_margin_bottom = 26
-	_screen_card.add_theme_stylebox_override("panel", sc_sb)
+	_screen_card_sb = StyleBoxFlat.new()
+	_screen_card_sb.bg_color = Color(0.042, 0.055, 0.058, 0.96)
+	_screen_card_sb.border_color = Color(0.38, 0.34, 0.24, 0.72)
+	_screen_card_sb.set_border_width_all(1)
+	_screen_card_sb.content_margin_left = 36
+	_screen_card_sb.content_margin_right = 36
+	_screen_card_sb.content_margin_top = 24
+	_screen_card_sb.content_margin_bottom = 22
+	_screen_card.add_theme_stylebox_override("panel", _screen_card_sb)
 	_screen_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiKit.place(_screen, _screen_card, 0.5, 0.5, 0.5, 0.5, -420, -230, 420, 190)
+	UiKit.place(_screen, _screen_card, 0.5, 0.5, 0.5, 0.5, -430, -240, 430, 205)
 
 	var sc_box := VBoxContainer.new()
-	sc_box.add_theme_constant_override("separation", 12)
+	sc_box.add_theme_constant_override("separation", 10)
 	sc_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_screen_card.add_child(sc_box)
 
-	var sc_hdr := UiKit.label(Loc.p("ГОСКОМГИДРОМЕТ СССР · ПОЛЯРНАЯ СТАНЦИЯ «КЕДР-7» · ТЕЛЕТАЙПНАЯ СВОДКА", "USSR HYDROMET · POLAR STATION KEDR-7 · TELETYPE DISPATCH"), 11, HORIZONTAL_ALIGNMENT_CENTER)
-	sc_hdr.add_theme_color_override("font_color", Color("#768882"))
-	sc_hdr.add_theme_constant_override("outline_size", 0)
-	sc_box.add_child(sc_hdr)
+	_screen_hdr = UiKit.label(Loc.p("ГОСКОМГИДРОМЕТ СССР · ПОЛЯРНАЯ СТАНЦИЯ «КЕДР-7» · ТЕЛЕТАЙПНАЯ СВОДКА", "USSR HYDROMET · POLAR STATION KEDR-7 · TELETYPE DISPATCH"), 11, HORIZONTAL_ALIGNMENT_CENTER)
+	_screen_hdr.add_theme_color_override("font_color", Color("#768882"))
+	_screen_hdr.add_theme_constant_override("outline_size", 0)
+	sc_box.add_child(_screen_hdr)
 
 	_screen_meta = UiKit.label("", 12, HORIZONTAL_ALIGNMENT_CENTER)
 	_screen_meta.add_theme_color_override("font_color", Color("#FFA62B"))
 	_screen_meta.add_theme_constant_override("outline_size", 0)
 	sc_box.add_child(_screen_meta)
 
-	var sc_rule := ColorRect.new()
-	sc_rule.color = Color(0.45, 0.38, 0.25, 0.45)
-	sc_rule.custom_minimum_size = Vector2(0, 1)
-	sc_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sc_box.add_child(sc_rule)
+	_screen_rule = ColorRect.new()
+	_screen_rule.color = Color(0.45, 0.38, 0.25, 0.45)
+	_screen_rule.custom_minimum_size = Vector2(0, 1)
+	_screen_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sc_box.add_child(_screen_rule)
 
 	_screen_label = UiKit.label("", 19, HORIZONTAL_ALIGNMENT_CENTER)
 	_screen_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -220,6 +236,16 @@ func _ready() -> void:
 	_screen_label.add_theme_color_override("font_color", Color("#E4E2D5"))
 	_screen_label.add_theme_constant_override("outline_size", 0)
 	sc_box.add_child(_screen_label)
+
+	_screen_stats = UiKit.label("", 12, HORIZONTAL_ALIGNMENT_CENTER)
+	_screen_stats.add_theme_color_override("font_color", Color("#8EA29A"))
+	_screen_stats.add_theme_constant_override("outline_size", 0)
+	sc_box.add_child(_screen_stats)
+
+	_screen_continue = UiKit.label("", 11, HORIZONTAL_ALIGNMENT_CENTER)
+	_screen_continue.add_theme_color_override("font_color", Color("#C9A55A"))
+	_screen_continue.add_theme_constant_override("outline_size", 0)
+	sc_box.add_child(_screen_continue)
 
 	# Совет дежурному на бланке — внизу, деликатно
 	_screen_tip = UiKit.label("", 13, HORIZONTAL_ALIGNMENT_CENTER)
@@ -721,8 +747,17 @@ func flash_face(duration: float, tex: Texture2D = null) -> void:
 	_face.visible = false
 
 
-## Жёсткий PS1-удар скримера: рваная вспышка лица (12 FPS), дрожь экрана, резкий зум FOV и красный/белый строб.
-func trigger_jumpscare_flash(intensity := 1.0, duration := 0.36) -> void:
+## Короткое запотевание зрения при входе с лютой стужи в натопленную избу.
+func trigger_warm_fog() -> void:
+	if _warm_fog == null or OS.get_name() == "headless":
+		return
+	var tw := create_tween()
+	tw.tween_property(_warm_fog, "color:a", 0.24, 0.45).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_warm_fog, "color:a", 0.0, 3.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## Жёсткий PS1-удар скримера: рваная вспышка лица (опционально), дрожь экрана, резкий зум FOV и красный строб.
+func trigger_jumpscare_flash(intensity := 1.0, duration := 0.36, with_face := true) -> void:
 	if OS.get_name() == "headless":
 		return
 	var reduce := Settings.reduce_flashes
@@ -732,6 +767,14 @@ func trigger_jumpscare_flash(intensity := 1.0, duration := 0.36) -> void:
 		tw.tween_property(Game.player, "fov_offset", 0.0, maxf(duration + 0.25, 0.45)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 		Game.player.shake(0.10 * intensity, duration + 0.18)
 	Game.vibrate(0.85 * intensity, 0.95 * intensity, duration)
+	if _red != null:
+		var peak := (0.20 if reduce else 0.48) * intensity
+		_red.color = Color(0.55, 0.02, 0.02, peak)
+		var rtw := create_tween()
+		rtw.tween_property(_red, "color:a", 0.0, maxf(duration + 0.16, 0.32))
+	if not with_face:
+		await get_tree().create_timer(duration, false).timeout
+		return
 	# Выбор жуткого лица из пула текстур и быстрая рваная отрисовка
 	var n := 9
 	var k := randi() % n
@@ -771,7 +814,38 @@ func _format_screen_meta() -> String:
 	var n := Game.night if Game != null else 1
 	var day_dec := clampi(24 + n, 25, 31)
 	var ph := Loc.p("ПОЛЯРНАЯ НОЧЬ", "POLAR NIGHT") if (Game != null and Game.is_night()) else Loc.p("УТРЕННЯЯ СВОДКА", "MORNING DISPATCH")
+	if Game != null and Game.dead:
+		ph = Loc.p("ПОТЕРЯ СВЯЗИ · ИНЦИДЕНТ", "SIGNAL LOST · INCIDENT")
 	return Loc.p("СУТКИ %02d · %d ДЕКАБРЯ 1983 · %s" % [n, day_dec, ph], "SHIFT %02d · DEC %d, 1983 · %s" % [n, day_dec, ph])
+
+
+func _format_screen_stats() -> String:
+	if Game == null:
+		return ""
+	var reps_need := Game.report_times().size()
+	var rep_str := "%d/%d" % [Game.reports_sent, reps_need] if reps_need > 0 else "—"
+	var stove_pct := int(roundf(clampf(Game.stove_wood, 0.0, 100.0)))
+	var fuel_pct := int(roundf(clampf(Game.generator_fuel, 0.0, 100.0)))
+	return Loc.p(
+		"ЧАСЫ %s  ·  СВОДКИ %s  ·  ПЕЧЬ %d%%  ·  ДИЗЕЛЬ %d%%" % [Game.clock_text(), rep_str, stove_pct, fuel_pct],
+		"CLOCK %s  ·  REPORTS %s  ·  STOVE %d%%  ·  DIESEL %d%%" % [Game.clock_text(), rep_str, stove_pct, fuel_pct]
+	)
+
+
+func _style_screen_theme(is_death: bool, show_continue := false) -> void:
+	if _screen_card_sb != null:
+		_screen_card_sb.bg_color = Color(0.075, 0.024, 0.026, 0.96) if is_death else Color(0.042, 0.055, 0.058, 0.96)
+		_screen_card_sb.border_color = Color(0.72, 0.18, 0.16, 0.85) if is_death else Color(0.38, 0.34, 0.24, 0.72)
+	if _screen_meta != null:
+		_screen_meta.add_theme_color_override("font_color", Color("#F04E42") if is_death else Color("#FFA62B"))
+	if _screen_rule != null:
+		_screen_rule.color = Color(0.75, 0.18, 0.16, 0.60) if is_death else Color(0.45, 0.38, 0.25, 0.45)
+	if _screen_fx != null:
+		_screen_fx.set_danger(is_death)
+	if _screen_stats != null:
+		_screen_stats.text = _format_screen_stats()
+	if _screen_continue != null:
+		_screen_continue.text = Loc.t(&"screen.continue") if show_continue else ""
 
 
 func _play_screen_typewriter(text: String) -> void:
@@ -788,9 +862,21 @@ func _play_screen_typewriter(text: String) -> void:
 		_screen_label.visible_characters = -1
 
 
+## Мгновенное обновление текста и телеметрии экрана смены (во время дрёмы на дежурстве).
+func update_screen_clock(text: String) -> void:
+	if _screen_tween != null and _screen_tween.is_valid():
+		_screen_tween.kill()
+	if _screen_label != null:
+		_screen_label.visible_characters = -1
+		_screen_label.text = text
+	if _screen_stats != null:
+		_screen_stats.text = _format_screen_stats()
+
+
 func show_screen(text: String) -> void:
 	if _screen_meta != null:
 		_screen_meta.text = _format_screen_meta()
+	_style_screen_theme(Game != null and Game.dead, true)
 	_play_screen_typewriter(text)
 	if _screen_tip != null:
 		var n := 1
@@ -804,6 +890,7 @@ func show_screen(text: String) -> void:
 func fade_in_screen(text: String, time := 1.5) -> void:
 	if _screen_meta != null:
 		_screen_meta.text = _format_screen_meta()
+	_style_screen_theme(Game != null and Game.dead, false)
 	_play_screen_typewriter(text)
 	if _screen_tip != null:
 		_screen_tip.text = ""
@@ -1368,5 +1455,39 @@ class _RadioFaceplate extends Control:
 			if lit:
 				draw_circle(Vector2(lx, ly), 7.0, Color(lc.r, lc.g, lc.b, 0.22))
 			draw_string(font, Vector2(lx + 8.0, ly + 4.0), String(lamps[i][0]), HORIZONTAL_ALIGNMENT_LEFT, 54.0, 10, Color(0.82, 0.86, 0.83, 0.92 if lit else 0.42))
+
+
+## CRT-сканлайны и приборные уголки на экране смены / смерти.
+class _ScreenFrameFX:
+	extends Control
+	var _danger := false
+
+	func set_danger(on: bool) -> void:
+		if _danger != on:
+			_danger = on
+			queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		if w <= 2.0 or h <= 2.0:
+			return
+		var line_col := Color(0.65, 0.08, 0.08, 0.05) if _danger else Color(0.55, 0.72, 0.65, 0.035)
+		var y := 0.0
+		while y < h:
+			draw_line(Vector2(0.0, y), Vector2(w, y), line_col, 1.0)
+			y += 4.0
+		var bcol := Color(0.82, 0.22, 0.18, 0.55) if _danger else Color(0.52, 0.46, 0.30, 0.45)
+		var m := 22.0
+		var ln := 26.0
+		draw_line(Vector2(m, m), Vector2(m + ln, m), bcol, 2.0)
+		draw_line(Vector2(m, m), Vector2(m, m + ln), bcol, 2.0)
+		draw_line(Vector2(w - m, m), Vector2(w - m - ln, m), bcol, 2.0)
+		draw_line(Vector2(w - m, m), Vector2(w - m, m + ln), bcol, 2.0)
+		draw_line(Vector2(m, h - m), Vector2(m + ln, h - m), bcol, 2.0)
+		draw_line(Vector2(m, h - m), Vector2(m, h - m - ln), bcol, 2.0)
+		draw_line(Vector2(w - m, h - m), Vector2(w - m - ln, h - m), bcol, 2.0)
+		draw_line(Vector2(w - m, h - m), Vector2(w - m, h - m - ln), bcol, 2.0)
+
 
 

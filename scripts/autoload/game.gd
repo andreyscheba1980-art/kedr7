@@ -656,14 +656,69 @@ func _process(delta: float) -> void:
 							_freeze_to_death()
 
 
-## Темп ночных часов: до времени последней сводки — медленнее (см. REPORT_CLOCK_K).
+func all_reports_sent() -> bool:
+	if not is_night() or is_prologue():
+		return false
+	var times: Array = report_times()
+	return not times.is_empty() and reports_sent >= times.size()
+
+
+## Темп ночных часов: до времени последней сводки — медленнее; после сдачи всех сводок в спокойной избе — чуть живее.
 func clock_k() -> float:
 	if not is_night() or is_prologue():
 		return 1.0
+	if all_reports_sent():
+		var calm := is_indoors() and (tasks == null or tasks.active.is_empty()) and Director.tension < 45.0
+		return 1.35 if calm else 1.12
 	var times: Array = report_times()
 	if times.is_empty() or shift_minutes >= float(times[times.size() - 1]):
 		return 1.0
 	return REPORT_CLOCK_K
+
+
+## Ближайшее скриптовое ночное событие (минуты от начала смены) — чтобы дрёма на дежурстве не пропустила сцену.
+func next_scripted_event_min() -> float:
+	var cur := shift_minutes
+	var best := float(NIGHT_END_MIN)
+	var consider := func(m: float) -> void:
+		if m > cur + 1.0 and m < best:
+			best = m
+	consider.call(430.0)   # 03:10 — ночной сигнал и удар барографа
+	if ice_at_min > 0 and not antenna_iced:
+		consider.call(float(ice_at_min))
+	var fin: StringName = cfg.get("finale", &"")
+	if fin == &"door_knock":
+		consider.call(540.0)
+	elif fin == &"choice":
+		consider.call(420.0)
+	for key: String in ["roll_call", "false_order", "footprints", "gen_break", "paralysis", "underfloor", "door_blow", "lights", "radio_ghost", "roof_steps"]:
+		if cfg.has(key):
+			consider.call(float(cfg[key]))
+	if cfg.has("knocks") and cfg["knocks"] is Array:
+		for k in cfg["knocks"]:
+			consider.call(float(k))
+	if cfg.has("orders") and cfg["orders"] is Array:
+		for ord_item in cfg["orders"]:
+			if ord_item is Array and not ord_item.is_empty():
+				consider.call(float(ord_item[0]))
+	return best
+
+
+## Прокрутить одну минуту смены во время дрёмы на дежурстве: корректно шлёт clock_minute и тикает хозяйство.
+func advance_doze_minute(sim_delta: float) -> void:
+	if shift_over or dead:
+		return
+	var prev_min := int(shift_minutes)
+	shift_minutes += 1.0
+	if int(shift_minutes) != prev_min:
+		EventBus.clock_minute.emit(int(shift_minutes))
+		if ice_at_min > 0 and not antenna_iced and int(shift_minutes) == ice_at_min:
+			set_antenna_iced(true)
+	if is_night() and not is_prologue():
+		_tick_reports()
+	_tick_generator(sim_delta)
+	_tick_heat(sim_delta)
+	_tick_fatigue(sim_delta * 0.25)
 
 
 # --- Хозяйство ---------------------------------------------------------------
