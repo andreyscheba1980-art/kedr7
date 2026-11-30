@@ -812,6 +812,10 @@ func trigger_jumpscare_flash(intensity := 1.0, duration := 0.36, with_face := tr
 
 func _format_screen_meta() -> String:
 	var n := Game.night if Game != null else 1
+	if Game != null and Game.is_prologue():
+		if Game.has_flag("prologue_arrived"):
+			return Loc.p("ДЕНЬ 01 · 15 НОЯБРЯ 1983 · СТАНЦИЯ «КЕДР-7»", "DAY 01 · NOV 15, 1983 · STATION KEDR-7")
+		return Loc.p("ПРОЛОГ · 14 НОЯБРЯ 1983 · ПЕРЕВАЛ КЕДР", "PROLOGUE · NOV 14, 1983 · KEDR PASS")
 	var day_dec := clampi(24 + n, 25, 31)
 	var ph := Loc.p("ПОЛЯРНАЯ НОЧЬ", "POLAR NIGHT") if (Game != null and Game.is_night()) else Loc.p("УТРЕННЯЯ СВОДКА", "MORNING DISPATCH")
 	if Game != null and Game.dead:
@@ -822,6 +826,8 @@ func _format_screen_meta() -> String:
 func _format_screen_stats() -> String:
 	if Game == null:
 		return ""
+	if Game.is_prologue() and not Game.has_flag("prologue_arrived"):
+		return Loc.p("Зимник к станции «Кедр-7» · Температура −38°C", "Winter trail to Kedr-7 · Temp −38°C")
 	var reps_need := Game.report_times().size()
 	var rep_str := "%d/%d" % [Game.reports_sent, reps_need] if reps_need > 0 else "—"
 	var stove_pct := int(roundf(clampf(Game.stove_wood, 0.0, 100.0)))

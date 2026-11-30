@@ -23,6 +23,10 @@ func _ready() -> void:
 	title.add_theme_color_override("font_color", UiKit.AMBER)
 	outer.add_child(title)
 
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	outer.add_child(tabs)
+
 	# Пунктов больше, чем влезает в 720 px по высоте, — список прокручивается.
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
@@ -34,6 +38,20 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 8)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
+
+	var jump := func(sec_idx: int) -> void:
+		var count := 0
+		for child in box.get_children():
+			if child is Label and child.get_theme_font_size("font_size") >= 16:
+				if count == sec_idx:
+					scroll.scroll_vertical = int((child as Control).position.y)
+					return
+				count += 1
+	tabs.add_child(UiKit.button(Loc.t(&"set.screen"), func() -> void: jump.call(0)))
+	tabs.add_child(UiKit.button(Loc.t(&"set.sound"), func() -> void: jump.call(1)))
+	tabs.add_child(UiKit.button(Loc.t(&"set.mic"), func() -> void: jump.call(2)))
+	tabs.add_child(UiKit.button(Loc.t(&"set.other"), func() -> void: jump.call(3)))
+	tabs.add_child(UiKit.button(Loc.t(&"set.keys"), func() -> void: jump.call(5)))
 
 	_section(box, &"set.screen")
 	_choice(box, &"set.window", [&"set.fullscreen", &"set.windowed"], 0 if Settings.fullscreen else 1,
@@ -122,6 +140,10 @@ func _ready() -> void:
 	lang.add_child(_row_label(&"set.lang"))
 	lang.add_child(UiKit.button("Русский", func() -> void: _set_lang("ru")))
 	lang.add_child(UiKit.button("English", func() -> void: _set_lang("en")))
+
+	var sep := HSeparator.new()
+	sep.modulate = Color(1, 1, 1, 0.25)
+	outer.add_child(sep)
 
 	var back_btn := TelemetryButton.new()
 	back_btn.set_data(Loc.p("ВЫХ-00", "RET-00"), Loc.t(&"ui.back").to_upper(), Loc.p("СОХРАНИТЬ", "APPLY"))

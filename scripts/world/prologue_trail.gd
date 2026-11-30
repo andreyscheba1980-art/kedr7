@@ -10,7 +10,7 @@ extends Node3D
 ##   свежие босые следы поперёк тропы; шаги позади, которые замирают вместе с тобой;
 ##   огонёк станции сквозь деревья мигает; дверь станции приоткрыта, подпёрта поленом.
 
-const TRAIL_SPEED := 2.0          ## шаг с рюкзаком по снегу (обычный WALK_SPEED = 2.3)
+const TRAIL_SPEED := 2.35          ## шаг с рюкзаком по снегу (обычный WALK_SPEED = 2.3)
 const SFX_RAVEN := "res://assets/audio/raven.ogg"
 const SFX_CREAK := "res://assets/audio/tree_creak.ogg"
 const SFX_WHISTLE := "res://assets/audio/whistle.ogg"

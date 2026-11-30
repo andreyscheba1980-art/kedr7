@@ -228,7 +228,7 @@ func _show_main() -> void:
 		_box.add_child(cont_btn)
 		UiKit.safe_focus(cont_btn)
 
-		var new_btn := _make_telem_btn(Loc.p("СМН-02", "SFT-02"), Loc.t(&"menu.btn_new"), Loc.p("ПЕРЕЗАПИСЬ", "OVERWRITE"), _show_difficulty)
+		var new_btn := _make_telem_btn(Loc.p("СМН-02", "SFT-02"), Loc.t(&"menu.btn_new"), Loc.p("С НАЧАЛА", "OVERWRITE"), _show_difficulty)
 		_box.add_child(new_btn)
 	else:
 		var new_btn := _make_telem_btn(Loc.p("КН-01", "BTN-01"), Loc.t(&"menu.btn_new"), save_hint, _show_difficulty)
@@ -236,19 +236,19 @@ func _show_main() -> void:
 		UiKit.safe_focus(new_btn)
 
 	# Пункт 2: ДВЕ ВАХТЫ (Связь)
-	var coop_btn := _make_telem_btn(Loc.p("ЗАС-02", "SEC-02"), Loc.t(&"menu.btn_coop"), Loc.p("3820 кГц // ЭФИР", "3820 kHz // RADIO"), _show_coop)
+	var coop_btn := _make_telem_btn(Loc.p("ЗАС-02", "SEC-02"), Loc.t(&"menu.btn_coop"), Loc.p("СЕТЕВАЯ ИГРА", "ONLINE CO-OP"), _show_coop)
 	_box.add_child(coop_btn)
 
-	# Пункт 3: АРХИВ И ФОРМУЛЯРЫ (Единый картотечный хаб)
-	var archive_btn := _make_telem_btn(Loc.p("ТМ-03", "DOC-03"), Loc.t(&"menu.btn_archive"), Loc.p("КАРТОТЕКА", "DOSSIER"), _show_dossier_hub)
+	# Пункт 3: АРХИВ И УПРАВЛЕНИЕ
+	var archive_btn := _make_telem_btn(Loc.p("ТМ-03", "DOC-03"), Loc.t(&"menu.btn_archive"), Loc.p("ДОКУМЕНТЫ · КЛАВИШИ", "FILES · CONTROLS"), _show_dossier_hub)
 	_box.add_child(archive_btn)
 
-	# Пункт 4: РЕГЛАМЕНТ ПРИБОРОВ (Настройки)
-	var set_btn := _make_telem_btn(Loc.p("РГ-04", "REG-04"), Loc.t(&"menu.btn_settings"), Loc.p("ПРИБОРЫ", "CALIBRATION"), _show_settings)
+	# Пункт 4: НАСТРОЙКИ
+	var set_btn := _make_telem_btn(Loc.p("РГ-04", "REG-04"), Loc.t(&"menu.btn_settings"), Loc.p("ЭКРАН · ЗВУК · ВВОД", "DISPLAY · AUDIO · INPUT"), _show_settings)
 	_box.add_child(set_btn)
 
-	# Пункт 5: СДАТЬ СМЕНУ (Выход)
-	var quit_btn := _make_telem_btn(Loc.p("ВЫХ-00", "EXT-00"), Loc.t(&"menu.btn_quit"), Loc.p("РУБИЛЬНИК", "POWER OFF"), func() -> void:
+	# Пункт 5: ВЫХОД
+	var quit_btn := _make_telem_btn(Loc.p("ВЫХ-00", "EXT-00"), Loc.t(&"menu.btn_quit"), Loc.p("ЗАКРЫТЬ ИГРУ", "DESKTOP"), func() -> void:
 		quit_pressed.emit())
 	_box.add_child(quit_btn)
 
@@ -363,7 +363,7 @@ func _show_settings() -> void:
 		_box.queue_free()
 		_box = null
 	var p := SettingsPanel.new()
-	UiKit.place(_ui, p, 0, 0, 0, 0, 72, 196, 900, 680)
+	UiKit.place(_ui, p, 0, 0, 0, 0, 72, 184, 960, 672)
 	p.closed.connect(func() -> void:
 		p.queue_free()
 		_show_main())

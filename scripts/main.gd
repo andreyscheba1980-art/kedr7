@@ -26,6 +26,9 @@ func _ready() -> void:
 		if all_cmd_args.has("--eptour"):
 			add_child(load("res://scripts/dev/ep_tour.gd").new())
 		return
+	if all_cmd_args.has("--city-prologue"):
+		_start_city_prologue.call_deferred()
+		return
 	_show_menu()
 	Net.session_start.connect(_start_coop)
 	var args := OS.get_cmdline_user_args()
@@ -147,6 +150,9 @@ func _start_phase() -> void:
 	if cp is Dictionary and (kind != &"night" or int((cp as Dictionary).get("night", -1)) != index):
 		SaveGame.flags.erase("cp")
 	SaveGame.write()
+	if kind == &"day" and index == 0 and not Game.has_flag("city_prologue_done") and not SaveGame._testing():
+		_start_city_prologue()
+		return
 	Game.setup_phase(kind, index)
 	_session = Session.new()
 	add_child(_session)
@@ -208,6 +214,22 @@ func _on_session_finished(result: String) -> void:
 
 ## Эпилог «Свердловск, 1983» после концовки: своя сцена, по выходу — меню.
 var _epilogue: Epilogue
+var _city_prologue: PrologueCity
+
+
+func _start_city_prologue() -> void:
+	_clear()
+	Director.reset()
+	_city_prologue = PrologueCity.new()
+	add_child(_city_prologue)
+	_city_prologue.finished.connect(func() -> void:
+		if _city_prologue != null and is_instance_valid(_city_prologue):
+			remove_child(_city_prologue)
+			_city_prologue.queue_free()
+		_city_prologue = null
+		Game.set_flag("city_prologue_done", true)
+		SaveGame.write()
+		_start_phase.call_deferred(), CONNECT_DEFERRED)
 
 
 func _start_epilogue() -> void:
@@ -228,9 +250,10 @@ func _start_epilogue() -> void:
 
 ## Убирает текущую сцену сразу (а не в конце кадра), чтобы старые узлы не успели сработать.
 func _clear() -> void:
-	for n: Node in [_menu, _session]:
+	for n: Node in [_menu, _session, _city_prologue]:
 		if n != null and is_instance_valid(n):
 			remove_child(n)
 			n.queue_free()
 	_menu = null
 	_session = null
+	_city_prologue = null
