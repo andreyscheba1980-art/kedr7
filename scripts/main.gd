@@ -4,8 +4,11 @@ extends Node
 ## День → места, которые с него появляются на схеме (и леера к ним).
 const UNLOCKS := {2: ["izba"], 3: ["repeater"], 4: ["lake"], 5: ["bunker"], 6: ["zimnik"]}
 
+enum PrologueState { NONE, PART1_ACTIVE, PART1_DONE, PART2_ACTIVE }
+
 var _menu: MainMenu
 var _session: Session
+var _prologue_state: PrologueState = PrologueState.NONE
 
 
 func _ready() -> void:
@@ -153,6 +156,11 @@ func _start_phase() -> void:
 	if kind == &"day" and index == 0 and not Game.has_flag("city_prologue_done") and not SaveGame._testing():
 		_start_city_prologue()
 		return
+	if kind == &"day" and index == 0 and not SaveGame._testing():
+		if _prologue_state != PrologueState.PART1_DONE and not Game.has_flag("city_prologue_done"):
+			push_warning("[Main] Заблокирован запуск части II вне состояния PART1_DONE (%s)" % str(_prologue_state))
+			return
+		_prologue_state = PrologueState.PART2_ACTIVE
 	Game.setup_phase(kind, index)
 	_session = Session.new()
 	add_child(_session)
@@ -220,6 +228,7 @@ var _city_prologue: PrologueCity
 func _start_city_prologue() -> void:
 	_clear()
 	Director.reset()
+	_prologue_state = PrologueState.PART1_ACTIVE
 	if get_viewport() != null:
 		get_viewport().gui_release_focus()
 	_city_prologue = PrologueCity.new()
@@ -230,10 +239,14 @@ func _start_city_prologue() -> void:
 			remove_child(_city_prologue)
 			_city_prologue.queue_free()
 		_city_prologue = null
+		_prologue_state = PrologueState.PART1_DONE
 		Game.set_flag("city_prologue_done", true)
+		Settings.prologue_completed = true
+		Settings.save()
 		SaveGame.write()
 		_start_phase.call_deferred(), CONNECT_DEFERRED)
 	_city_prologue.aborted.connect(func() -> void:
+		_prologue_state = PrologueState.NONE
 		_clear()
 		_show_menu.call_deferred(), CONNECT_DEFERRED)
 

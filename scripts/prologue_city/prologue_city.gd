@@ -55,7 +55,6 @@ var _stage: StringName = &"office_415"
 var _yaw: float = 0.0
 var _pitch: float = 0.0
 var _step_t: float = 0.0
-var _esc_armed: float = 0.0
 var _time_acc: float = 0.0
 var _cam_jolt: float = 0.0
 var _flags: Dictionary = {}
@@ -119,9 +118,11 @@ var _doc_ui: Control
 
 func _ready() -> void:
 	name = "PrologueCity"
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_view()
 	_build_hud()
 	_world = Node3D.new()
+	_world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_vp.add_child(_world)
 	_build_env()
 
@@ -218,50 +219,61 @@ func _build_env() -> void:
 	var we := WorldEnvironment.new()
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_COLOR
-	_env.background_color = Color(0.03, 0.04, 0.07)
+	_env.background_color = Color(0.02, 0.03, 0.055)
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.32, 0.29, 0.24)
-	_env.ambient_light_energy = 0.68
+	_env.ambient_light_color = Color(0.24, 0.26, 0.34)
+	_env.ambient_light_energy = 0.14
 	_env.fog_enabled = true
-	_env.fog_light_color = Color(0.045, 0.055, 0.09)
-	_env.fog_density = 0.002
-	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env.fog_light_color = Color(0.06, 0.075, 0.12)
+	_env.fog_density = 0.004
+	_env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	_env.glow_enabled = Settings.quality >= 1
-	_env.glow_intensity = 0.55
-	_env.glow_hdr_threshold = 0.82
+	_env.glow_intensity = 0.45
+	_env.glow_hdr_threshold = 0.92
 	we.environment = _env
 	_world.add_child(we)
 
 	var moon := DirectionalLight3D.new()
-	moon.light_color = Color(0.42, 0.48, 0.68)
-	moon.light_energy = 0.20
+	moon.light_color = Color(0.42, 0.52, 0.78)
+	moon.light_energy = 0.24
 	moon.rotation = Vector3(deg_to_rad(-42.0), deg_to_rad(25.0), 0.0)
 	_world.add_child(moon)
 
 	_snow = CPUParticles3D.new()
-	_snow.amount = 300
-	_snow.lifetime = 3.2
+	_snow.amount = 340
+	_snow.lifetime = 3.6
 	_snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_snow.emission_box_extents = Vector3(14.0, 2.0, 14.0)
-	_snow.direction = Vector3(0.25, -1.0, 0.15)
-	_snow.spread = 20.0
-	_snow.initial_velocity_min = 2.4
-	_snow.initial_velocity_max = 4.2
-	_snow.gravity = Vector3(0.0, -1.4, 0.0)
+	_snow.emission_box_extents = Vector3(14.0, 2.2, 14.0)
+	_snow.direction = Vector3(0.28, -1.0, 0.16)
+	_snow.spread = 24.0
+	_snow.initial_velocity_min = 2.0
+	_snow.initial_velocity_max = 3.8
+	_snow.gravity = Vector3(0.0, -1.1, 0.0)
+	_snow.tangential_accel_min = -0.35
+	_snow.tangential_accel_max = 0.35
 	var q := QuadMesh.new()
-	q.size = Vector2(0.085, 0.085)
+	q.size = Vector2(0.09, 0.09)
 	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.92, 0.94, 1.0, 0.85)
+	sm.albedo_color = Color(0.92, 0.95, 1.0, 0.82)
 	sm.albedo_texture = load("res://assets/textures/city/snowflake_soft.png") as Texture2D
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.proximity_fade_enabled = true
+	sm.proximity_fade_distance = 0.6
+	sm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	sm.distance_fade_min_distance = 1.4
+	sm.distance_fade_max_distance = 18.0
 	q.material = sm
 	_snow.mesh = q
 	_world.add_child(_snow)
 
 
+var _pause_layer: CanvasLayer
+var _pause_dim: ColorRect
 var _pause_box: PanelContainer
+var _pause_settings: SettingsPanel
+var _skip_dialog: ConfirmationDialog
 var _pause_prev_mode: StringName = &"walk"
 
 func _build_hud() -> void:
@@ -338,14 +350,25 @@ func _build_hud() -> void:
 	_choice_box.offset_bottom = -170.0
 	_hud.add_child(_choice_box)
 
-	_pause_box = UiKit.panel(Color(0.03, 0.04, 0.04, 0.94))
+	_pause_layer = CanvasLayer.new()
+	_pause_layer.layer = 30
+	_pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_pause_layer)
+
+	_pause_dim = ColorRect.new()
+	_pause_dim.color = Color(0.015, 0.022, 0.025, 0.80)
+	_pause_dim.visible = false
+	_pause_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause_layer.add_child(_pause_dim)
+
+	_pause_box = UiKit.panel(Color(0.03, 0.04, 0.04, 0.96))
 	_pause_box.visible = false
 	_pause_box.set_anchors_preset(Control.PRESET_CENTER)
-	_pause_box.offset_left = -220.0
-	_pause_box.offset_right = 220.0
-	_pause_box.offset_top = -135.0
-	_pause_box.offset_bottom = 135.0
-	_hud.add_child(_pause_box)
+	_pause_box.offset_left = -230.0
+	_pause_box.offset_right = 230.0
+	_pause_box.offset_top = -165.0
+	_pause_box.offset_bottom = 165.0
+	_pause_layer.add_child(_pause_box)
 	var pcol := VBoxContainer.new()
 	pcol.add_theme_constant_override(&"separation", 10)
 	_pause_box.add_child(pcol)
@@ -354,13 +377,23 @@ func _build_hud() -> void:
 	ptitle.add_theme_color_override(&"font_color", Color(0.95, 0.80, 0.45))
 	pcol.add_child(ptitle)
 	pcol.add_child(UiKit.button(Loc.t(&"pause.resume"), _toggle_pause))
-	pcol.add_child(UiKit.button(Loc.t(&"pc.pause.skip"), func() -> void:
-		_pause_box.visible = false
-		_finish()))
+	pcol.add_child(UiKit.button(Loc.t(&"menu.settings"), _open_pause_settings))
+	if Settings.prologue_completed:
+		pcol.add_child(UiKit.button(Loc.t(&"pc.pause.skip"), _ask_skip_prologue))
 	pcol.add_child(UiKit.button(Loc.t(&"pause.menu"), func() -> void:
-		_pause_box.visible = false
+		_close_pause_state()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		aborted.emit()))
+
+	_skip_dialog = ConfirmationDialog.new()
+	_skip_dialog.title = Loc.t(&"pause.title")
+	_skip_dialog.dialog_text = Loc.t(&"pc.pause.skip_confirm")
+	_skip_dialog.ok_button_text = Loc.t(&"pc.pause.yes")
+	_skip_dialog.cancel_button_text = Loc.t(&"pc.pause.no")
+	_skip_dialog.confirmed.connect(func() -> void:
+		_close_pause_state()
+		_finish())
+	_pause_layer.add_child(_skip_dialog)
 
 
 func _hud_label(sz: int, c: Color, parent: Node) -> Label:
@@ -396,6 +429,7 @@ func _loop(path: String, vol: float) -> AudioStreamPlayer:
 		if a.stream is AudioStreamOggVorbis:
 			(a.stream as AudioStreamOggVorbis).loop = true
 	a.volume_db = vol
+	a.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(a)
 	if st != null:
 		a.play()
@@ -550,7 +584,7 @@ func _make_ghost(pos: Vector3, yaw: float) -> Node3D:
 	return node
 
 
-func _desk(at: Vector3, yaw: float = 0.0, lamp: bool = false, lamp_energy: float = 1.5) -> OmniLight3D:
+func _desk(at: Vector3, yaw: float = 0.0, lamp: bool = false, lamp_energy: float = 1.5, lamp_color: Color = Color(1.0, 0.84, 0.52), cast_shadow: bool = false) -> OmniLight3D:
 	var wood: Material = EpBuild.surf(3, Color(0.42, 0.26, 0.14), Color(0.28, 0.17, 0.09))
 	var root := Node3D.new()
 	root.position = at
@@ -568,7 +602,20 @@ func _desk(at: Vector3, yaw: float = 0.0, lamp: bool = false, lamp_energy: float
 	var l: OmniLight3D = null
 	if lamp:
 		_spawn_glb("res://assets/models/city/desk_lamp.glb", at + Vector3(-0.48, 0.78, -0.14).rotated(Vector3.UP, yaw), yaw)
-		l = Geo.omni(root, Vector3(-0.48, 1.18, -0.14), 6.2, lamp_energy, Color(1.0, 0.86, 0.54))
+		if cast_shadow:
+			var spot := SpotLight3D.new()
+			spot.position = Vector3(-0.44, 1.24, -0.10)
+			spot.rotation_degrees = Vector3(-68.0, -18.0, 0.0)
+			spot.light_color = lamp_color
+			spot.light_energy = lamp_energy * 1.55
+			spot.spot_range = 4.6
+			spot.spot_angle = 58.0
+			spot.spot_attenuation = 1.2
+			spot.shadow_enabled = true
+			root.add_child(spot)
+			l = Geo.omni(root, Vector3(-0.48, 1.16, -0.14), 3.4, lamp_energy * 0.45, lamp_color)
+		else:
+			l = Geo.omni(root, Vector3(-0.48, 1.18, -0.14), 5.6, lamp_energy, lamp_color)
 		l.shadow_enabled = false
 	return l
 
@@ -761,16 +808,17 @@ func _dress_room_415(c415: Vector3, r415: Dictionary) -> void:
 	var rx0: float = float(r415["x0"])
 	var rx1: float = float(r415["x1"])
 
-	# Мягкий тёплый верхний свет: два советских люминесцентных плафона ЛДЦ-40 на потолке
+	# Два потолочных плафона ЛДЦ-40: левый перегорел, правый даёт тусклый тёплый верхний свет (ключевой свет — от настольной лампы)
 	for sx: float in [-1.15, 1.15]:
-		Geo.block(_world, Vector3(1.25, 0.06, 0.24), c415 + Vector3(sx, 3.14, 0.15), EpBuild.glow_mat(Color(1.0, 0.95, 0.82), 1.75), false)
-		Geo.block(_world, Vector3(1.30, 0.04, 0.28), c415 + Vector3(sx, 3.17, 0.15), EpBuild.mat(Color(0.75, 0.75, 0.72), 0.4), false)
-	_office415_lamp = Geo.omni(_world, c415 + Vector3(0.0, 2.85, 0.25), 9.0, 1.45, Color(1.0, 0.93, 0.78))
+		var tube_mat: Material = EpBuild.mat(Color(0.28, 0.30, 0.29), 0.5) if sx < 0.0 else EpBuild.glow_mat(Color(1.0, 0.94, 0.80), 1.35)
+		Geo.block(_world, Vector3(1.25, 0.06, 0.24), c415 + Vector3(sx, 3.14, 0.15), tube_mat, false)
+		Geo.block(_world, Vector3(1.30, 0.04, 0.28), c415 + Vector3(sx, 3.17, 0.15), EpBuild.mat(Color(0.62, 0.62, 0.60), 0.4), false)
+	_office415_lamp = Geo.omni(_world, c415 + Vector3(0.95, 2.85, 0.25), 7.5, 0.68, Color(1.0, 0.90, 0.72))
 	_office415_lamp.shadow_enabled = false
 
-	# Рабочий стол Виктора Мальцева (прямо перед игроком) + контрастная тёплая зелёная лампа
+	# Рабочий стол Виктора Мальцева (прямо перед игроком) + контрастная тёплая лампа с тенью (2700K)
 	var desk_pos: Vector3 = c415 + Vector3(0.0, 0.0, 0.75)
-	_desk(desk_pos, 0.0, true, 1.85)
+	_desk(desk_pos, 0.0, true, 1.95, Color(1.0, 0.80, 0.46), true)
 
 	# Вечерняя сводка + планшет + карандаши на столе
 	Geo.block(_world, Vector3(0.38, 0.012, 0.29), desk_pos + Vector3(0.10, 0.785, -0.02), EpBuild.mat(Color(0.32, 0.22, 0.13)), false)
@@ -849,27 +897,26 @@ func _dress_room_415(c415: Vector3, r415: Dictionary) -> void:
 	Geo.block(_world, Vector3(0.02, 0.48, 0.34), Vector3(rx1 - 0.14, 1.85, c415.z - 0.55), EpBuild.mat(Color(0.92, 0.88, 0.80), 0.8, "none"), false)
 	EpBuild.label3d(_world, "1983\nНОЯБРЬ\n13", Vector3(rx1 - 0.16, 1.86, c415.z - 0.55), -PI * 0.5, 0.0016, Color(0.75, 0.14, 0.12))
 
-	# Окно кабинета 415: шторы из плотной ткани, холодный ноябрьский свет и мягкий снег за стеклом
-	var curt_m := StandardMaterial3D.new()
-	curt_m.albedo_texture = load("res://assets/textures/city/curtain_fabric.png") as Texture2D
-	curt_m.roughness = 0.92
+	# Окно кабинета 415: складчатые шторы (curtain.glb), холодный 7500K ноябрьский свет и мягкий снег за стеклом
 	for sx: float in [-1.02, 1.02]:
-		Geo.block(_world, Vector3(0.36, 1.72, 0.06), Vector3(c415.x + sx, 1.72, zout - 0.18), curt_m, false)
-	var win_fill: OmniLight3D = Geo.omni(_world, Vector3(c415.x, 1.9, zout - 0.45), 4.5, 0.42, Color(0.45, 0.62, 0.92))
+		_spawn_glb("res://assets/models/city/curtain.glb", Vector3(c415.x + sx, 2.68, zout - 0.16), 0.0)
+	var win_fill: OmniLight3D = Geo.omni(_world, Vector3(c415.x, 1.95, zout - 0.55), 5.2, 0.62, Color(0.38, 0.56, 0.95))
 	win_fill.shadow_enabled = false
 
 	# Снег и ночные огни Свердловска прямо за стеклом кабинета 415 (видны со старта!)
 	var win_snow := CPUParticles3D.new()
 	win_snow.position = Vector3(c415.x, 2.45, zout - 0.15)
-	win_snow.amount = 40
-	win_snow.lifetime = 2.2
+	win_snow.amount = 52
+	win_snow.lifetime = 2.4
 	win_snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	win_snow.emission_box_extents = Vector3(0.75, 0.15, 0.04)
-	win_snow.direction = Vector3(0.18, -1.0, 0.0)
-	win_snow.spread = 15.0
-	win_snow.initial_velocity_min = 0.55
-	win_snow.initial_velocity_max = 1.05
-	win_snow.gravity = Vector3(0.0, -0.22, 0.0)
+	win_snow.emission_box_extents = Vector3(0.78, 0.15, 0.04)
+	win_snow.direction = Vector3(0.22, -1.0, 0.0)
+	win_snow.spread = 18.0
+	win_snow.initial_velocity_min = 0.5
+	win_snow.initial_velocity_max = 1.0
+	win_snow.gravity = Vector3(0.0, -0.18, 0.0)
+	win_snow.tangential_accel_min = -0.22
+	win_snow.tangential_accel_max = 0.22
 	var wq := QuadMesh.new()
 	wq.size = Vector2(0.065, 0.065)
 	var wsm := StandardMaterial3D.new()
@@ -923,12 +970,17 @@ func _dress_interior() -> void:
 	_add_door_sign(Vector3(8.0, 2.42, zn - 0.14), PI, "420 · ВЕТРОВ В.И.", &"420", Color(1.0, 0.80, 0.44))
 	_add_door_sign(Vector3(15.72, 2.48, EpBuild.FLOOR4.z), -PI * 0.5, "ЛИФТ ↓", &"lift", Color(1.0, 0.72, 0.36))
 
-	# Дополнительные управляемые лампы коридора (гаснут/мерцают после выхода от Ветрова)
-	for hx: float in [-8.0, -1.0, 6.0, 12.8]:
-		var hl: OmniLight3D = Geo.omni(_world, EpBuild.FLOOR4 + Vector3(hx, 2.90, 0.0), 7.5, 0.75, Color(1.0, 0.90, 0.70))
+	# Лампы коридора с чередованием света и полутени + маяк света из приоткрытой 420-й
+	var hall_xs: Array[float] = [-8.0, -1.0, 6.0, 12.8]
+	var hall_energies: Array[float] = [0.28, 0.52, 0.22, 0.48]
+	for idx: int in range(hall_xs.size()):
+		var hx: float = hall_xs[idx]
+		var hl: OmniLight3D = Geo.omni(_world, EpBuild.FLOOR4 + Vector3(hx, 2.90, 0.0), 7.0, hall_energies[idx], Color(1.0, 0.88, 0.66))
 		hl.shadow_enabled = false
 		_hall_lamps.append(hl)
 	_flicker_lamp = _hall_lamps[2]
+	var door420_spill: OmniLight3D = Geo.omni(_world, EpBuild.FLOOR4 + Vector3(8.0, 0.55, 0.95), 4.2, 0.62, Color(0.76, 0.92, 0.82))
+	door420_spill.shadow_enabled = false
 
 	# Курилка у западного окна
 	var s1: Node3D = _person(EpBuild.FLOOR4 + Vector3(-7.4, 0.0, -0.55), deg_to_rad(-115.0), Color(0.28, 0.30, 0.28), Color(0.22, 0.18, 0.14), false, &"pc.npc.smokers", {"arm": &"smoke", "seed": 21})
@@ -955,11 +1007,11 @@ func _dress_interior() -> void:
 	_spawn_glb("res://assets/models/city/office_chair.glb", zoya_desk + Vector3(0.0, 0.0, 0.54), PI)
 	_person(zoya_desk + Vector3(0.0, 0.0, 0.52), PI, Color(0.44, 0.32, 0.34), Color(0.36, 0.22, 0.14), true, &"pc.npc.zoya", {"style": &"clerk", "arm": &"type", "seed": 41})
 
-	# 3. Кабинет 420 — Полковник Ветров стоит у окна в полутени, зелёная лампа на столе и папка №83-М
+	# 3. Кабинет 420 — Полковник Ветров стоит у окна в полутени, холодно-зелёная лампа на столе и папка №83-М
 	var r420: Dictionary = _f4[&"420"]
 	var c420: Vector3 = r420["center"]
-	_office_desk_lamp = _desk(c420 + Vector3(0.0, 0.0, 0.95), 0.0, true, 1.75)
-	_office_lamp = Geo.omni(_world, c420 + Vector3(0.0, 2.85, 0.0), 7.0, 0.42, Color(0.95, 0.88, 0.72))
+	_office_desk_lamp = _desk(c420 + Vector3(0.0, 0.0, 0.95), 0.0, true, 1.75, Color(0.74, 0.92, 0.82), true)
+	_office_lamp = Geo.omni(_world, c420 + Vector3(0.0, 2.85, 0.0), 6.5, 0.18, Color(0.72, 0.84, 0.78))
 	_office_lamp.shadow_enabled = false
 	_add_cabinet(Vector3(float(r420["x0"]) + 0.38, 0.0, c420.z + 1.0), PI * 0.5)
 	_spawn_glb("res://assets/models/city/office_chair.glb", c420 + Vector3(0.0, 0.0, 1.62), PI)
@@ -1224,26 +1276,26 @@ func _build_street_dog(at: Vector3, yaw: float) -> Node3D:
 
 
 func _build_street_extras() -> void:
-	# 1. Советская таксофонная будка у остановки (z = -170)
+	# 1. Советская таксофонная будка (z = -240)
 	var bx: float = -(EpBuild.ROAD_HALF + 2.6)
-	var bz: float = -170.0
+	var bz: float = -240.0
 	_spawn_glb("res://assets/models/city/payphone_booth.glb", Vector3(bx, 0.0, bz), PI * 0.5)
 	Geo.collider(_world, Vector3(1.06, 2.25, 1.06), Vector3(bx, 1.12, bz))
 	EpBuild.label3d(_world, "ТЕЛЕФОН", Vector3(bx + 0.55, 2.12, bz), PI * 0.5, 0.0022, Color(0.96, 0.94, 0.88))
 	_booth_lamp = Geo.omni(_world, Vector3(bx, 2.05, bz), 6.0, 1.35, Color(1.0, 0.84, 0.55))
 	_booth_lamp.shadow_enabled = false
 
-	# 4. Фонари и тёмная подворотня (z = -86..-64) для скримера #3
-	for z_off: float in [-86.0, -64.0]:
+	# 4. Фонари и тёмная подворотня (z = -168..-148) для скримера #3
+	for z_off: float in [-168.0, -148.0]:
 		var lx: float = -(EpBuild.ROAD_HALF + 1.0)
 		var l: OmniLight3D = Geo.omni(_world, Vector3(lx + 1.8, 6.2, z_off), 15.0, 1.5, Color(1.0, 0.62, 0.28))
 		l.shadow_enabled = false
 		_alley_lamps.append(l)
-	_alley_ghost = _make_ghost(Vector3(-(EpBuild.ROAD_HALF + 3.4), 0.0, -72.0), deg_to_rad(-90.0))
+	_alley_ghost = _make_ghost(Vector3(-(EpBuild.ROAD_HALF + 3.4), 0.0, -156.0), deg_to_rad(-90.0))
 
-	# 5. Киоск «СОЮЗПЕЧАТЬ» (z = -34)
+	# 5. Киоск «СОЮЗПЕЧАТЬ» (z = -134)
 	var kx: float = -(EpBuild.ROAD_HALF + 4.3)
-	var kz: float = -34.0
+	var kz: float = -134.0
 	_spawn_glb("res://assets/models/city/kiosk.glb", Vector3(kx, 0.0, kz), 0.0)
 	Geo.collider(_world, Vector3(2.2, 2.5, 3.0), Vector3(kx, 1.25, kz))
 	EpBuild.label3d(_world, "СОЮЗПЕЧАТЬ", Vector3(kx + 1.12, 2.28, kz), PI * 0.5, 0.0032, Color(0.98, 0.90, 0.65))
@@ -1252,9 +1304,9 @@ func _build_street_extras() -> void:
 	_spot(Vector3(kx + 1.5, 1.3, kz), 2.3, "pc.p.kiosk", func() -> void:
 		_say(&"pc.kiosk_thought", 6.2))
 
-	# 6. Лёгкий пар из-под переднего капота «Волги» у мужиков (z = -148.0)
+	# 6. Лёгкий пар из-под переднего капота «Волги» у мужиков (z = -220.0)
 	var car_steam := CPUParticles3D.new()
-	car_steam.position = Vector3(-(EpBuild.ROAD_HALF - 1.4), 1.05, -148.0)
+	car_steam.position = Vector3(-(EpBuild.ROAD_HALF - 1.4), 1.05, -220.0)
 	car_steam.amount = 14
 	car_steam.lifetime = 1.6
 	car_steam.direction = Vector3(0.05, 1.0, 0.0)
@@ -1273,9 +1325,9 @@ func _build_street_extras() -> void:
 	car_steam.mesh = csq
 	_world.add_child(car_steam)
 
-	# 7. Дверь и крыльцо Общежития №4 в конце проспекта (z = 8.0)
+	# 7. Дверь и крыльцо Общежития №4 (z = -114.0 — сжатая, плотная улица ~148 м)
 	var hx: float = -(EpBuild.ROAD_HALF + 5.5)
-	var hz: float = 8.0
+	var hz: float = -114.0
 	var brick: Material = EpBuild.surf(0, Color(0.45, 0.42, 0.39))
 	Geo.block(_world, Vector3(8.0, 9.0, 8.0), Vector3(hx - 3.5, 4.5, hz), brick, true)
 	Geo.block(_world, Vector3(1.5, 2.4, 0.14), Vector3(hx + 0.52, 1.2, hz), EpBuild.mat(Color(0.24, 0.15, 0.10)), false)
@@ -1292,13 +1344,13 @@ func _build_street_extras() -> void:
 
 
 func _dress_street() -> void:
-	# 1. Двое мужиков у «Волги» на z = -150 (вечерняя возня с мотором и зимним бензином)
-	_person(Vector3(-(EpBuild.ROAD_HALF - 0.1), 0.0, -148.6), deg_to_rad(145.0), Color(0.22, 0.24, 0.20), Color(0.25, 0.20, 0.15), false, &"pc.npc.car_men", {"style": &"civil", "hat": &"ushanka", "seed": 61})
-	_person(Vector3(-(EpBuild.ROAD_HALF - 0.3), 0.0, -151.9), deg_to_rad(35.0), Color(0.32, 0.28, 0.24), Color(0.18, 0.15, 0.12), false, &"pc.npc.car_men", {"style": &"civil", "hat": &"ushanka", "seed": 62})
+	# 1. Двое мужиков у «Волги» на z = -222 (вечерняя возня с мотором и зимним бензином)
+	_person(Vector3(-(EpBuild.ROAD_HALF - 0.1), 0.0, -220.6), deg_to_rad(145.0), Color(0.22, 0.24, 0.20), Color(0.25, 0.20, 0.15), false, &"pc.npc.car_men", {"style": &"clerk", "hat": &"ushanka", "seed": 61})
+	_person(Vector3(-(EpBuild.ROAD_HALF - 0.3), 0.0, -223.9), deg_to_rad(35.0), Color(0.32, 0.28, 0.24), Color(0.18, 0.15, 0.12), false, &"pc.npc.car_men", {"style": &"clerk", "hat": &"ushanka", "seed": 62})
 
-	# 2. Телефон-автомат на z = -170
+	# 2. Телефон-автомат на z = -240
 	var booth_spot: Dictionary = {}
-	booth_spot = _spot(Vector3(-(EpBuild.ROAD_HALF + 2.6), 1.15, -170.0), 2.45, "pc.p.payphone", func() -> void:
+	booth_spot = _spot(Vector3(-(EpBuild.ROAD_HALF + 2.6), 1.15, -240.0), 2.45, "pc.p.payphone", func() -> void:
 		if bool(_flags.get("payphone_done", false)):
 			return
 		_flags["payphone_done"] = true
@@ -1311,16 +1363,16 @@ func _dress_street() -> void:
 		if _booth_lamp != null:
 			_booth_lamp.light_energy = 0.0)
 
-	# 3. Бабушки у остановки и городской ёлки z = -120
-	_person(Vector3(-(EpBuild.ROAD_HALF + 2.8), 0.0, -119.2), deg_to_rad(-75.0), Color(0.36, 0.30, 0.28), Color(0.75, 0.74, 0.72), true, &"pc.npc.babushki", {"style": &"clerk", "long": true, "seed": 71})
-	_person(Vector3(-(EpBuild.ROAD_HALF + 2.8), 0.0, -120.7), deg_to_rad(-105.0), Color(0.28, 0.34, 0.38), Color(0.68, 0.68, 0.70), true, &"pc.npc.babushki", {"style": &"clerk", "long": true, "seed": 72})
+	# 3. Бабушки у остановки z = -202
+	_person(Vector3(-(EpBuild.ROAD_HALF + 2.8), 0.0, -201.2), deg_to_rad(-75.0), Color(0.36, 0.30, 0.28), Color(0.75, 0.74, 0.72), true, &"pc.npc.babushki", {"style": &"clerk", "long": true, "seed": 71})
+	_person(Vector3(-(EpBuild.ROAD_HALF + 2.8), 0.0, -202.7), deg_to_rad(-105.0), Color(0.28, 0.34, 0.38), Color(0.68, 0.68, 0.70), true, &"pc.npc.babushki", {"style": &"clerk", "long": true, "seed": 72})
 
-	# 4. Прохожий с псом Полканом у тёмной подворотни z = -92
-	_person(Vector3(-(EpBuild.ROAD_HALF + 2.2), 0.0, -92.0), deg_to_rad(80.0), Color(0.25, 0.22, 0.20), Color(0.20, 0.16, 0.12), false, &"pc.npc.dog_man", {"style": &"civil", "hat": &"ushanka", "seed": 81})
-	_build_street_dog(Vector3(-(EpBuild.ROAD_HALF + 2.85), 0.0, -91.4), deg_to_rad(85.0))
+	# 4. Прохожий с псом Полканом у тёмной подворотни z = -182
+	_person(Vector3(-(EpBuild.ROAD_HALF + 2.2), 0.0, -182.0), deg_to_rad(80.0), Color(0.25, 0.22, 0.20), Color(0.20, 0.16, 0.12), false, &"pc.npc.dog_man", {"style": &"clerk", "hat": &"ushanka", "seed": 81})
+	_build_street_dog(Vector3(-(EpBuild.ROAD_HALF + 2.85), 0.0, -181.4), deg_to_rad(85.0))
 
-	# 5. Работяга у тёплого киоска «Союзпечать» на z = -34
-	_person(Vector3(-(EpBuild.ROAD_HALF + 2.3), 0.0, -33.2), deg_to_rad(-85.0), Color(0.30, 0.32, 0.28), Color(0.45, 0.35, 0.25), false, &"pc.npc.drunk", {"style": &"civil", "arm": &"smoke", "hat": &"ushanka", "seed": 91})
+	# 5. Работяга у тёплого киоска «Союзпечать» на z = -134
+	_person(Vector3(-(EpBuild.ROAD_HALF + 2.3), 0.0, -133.2), deg_to_rad(-85.0), Color(0.30, 0.32, 0.28), Color(0.45, 0.35, 0.25), false, &"pc.npc.drunk", {"style": &"clerk", "arm": &"smoke", "hat": &"ushanka", "seed": 91})
 
 
 func _build_dorm_home() -> void:
@@ -1386,11 +1438,21 @@ func _finish_to_crawler() -> void:
 
 
 func _finish() -> void:
+	_close_pause_state()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	finished.emit()
 
 
+func _exit_tree() -> void:
+	if get_tree() != null:
+		get_tree().paused = false
+	if AudioMix != null and AudioMix.filter != null:
+		AudioMix.filter.cutoff_hz = 18000.0
+
+
 func _input(event: InputEvent) -> void:
+	if get_tree().paused:
+		return
 	# Обрабатываем обзор мышью и возврат захвата по ЛКМ в _input(), чтобы ни SubViewportContainer, ни HUD не перехватывали события.
 	if mode == &"walk":
 		if event is InputEventMouseButton:
@@ -1409,6 +1471,19 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().paused:
+		if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
+			if _skip_dialog != null and _skip_dialog.visible:
+				_skip_dialog.hide()
+			elif _pause_settings != null and is_instance_valid(_pause_settings):
+				_pause_settings.queue_free()
+				_pause_settings = null
+				_pause_box.visible = true
+			else:
+				_toggle_pause()
+			get_viewport().set_input_as_handled()
+		return
+
 	if mode == &"choice":
 		if event is InputEventKey and (event as InputEventKey).pressed:
 			var kc: Key = (event as InputEventKey).keycode
@@ -1431,26 +1506,73 @@ func _unhandled_input(event: InputEvent) -> void:
 			(_active_spot["use"] as Callable).call()
 
 
+func _open_pause_settings() -> void:
+	if _pause_settings != null and is_instance_valid(_pause_settings):
+		return
+	_pause_box.visible = false
+	_pause_settings = SettingsPanel.new()
+	_pause_settings.set_anchors_preset(Control.PRESET_CENTER)
+	_pause_settings.offset_left = -420.0
+	_pause_settings.offset_right = 420.0
+	_pause_settings.offset_top = -320.0
+	_pause_settings.offset_bottom = 320.0
+	_pause_layer.add_child(_pause_settings)
+	_pause_settings.closed.connect(func() -> void:
+		if _pause_settings != null and is_instance_valid(_pause_settings):
+			_pause_settings.queue_free()
+		_pause_settings = null
+		if _pause_box != null:
+			_pause_box.visible = true)
+
+
+func _ask_skip_prologue() -> void:
+	if _skip_dialog == null or not Settings.prologue_completed:
+		return
+	_skip_dialog.popup_centered()
+	_skip_dialog.get_cancel_button().grab_focus.call_deferred()
+
+
+func _close_pause_state() -> void:
+	if _skip_dialog != null and _skip_dialog.visible:
+		_skip_dialog.hide()
+	if _pause_settings != null and is_instance_valid(_pause_settings):
+		_pause_settings.queue_free()
+		_pause_settings = null
+	if _pause_box != null:
+		_pause_box.visible = false
+	if _pause_dim != null:
+		_pause_dim.visible = false
+	if get_tree() != null:
+		get_tree().paused = false
+	if AudioMix != null and AudioMix.filter != null:
+		AudioMix.filter.cutoff_hz = 18000.0
+
+
 func _toggle_pause() -> void:
 	if _pause_box == null:
 		return
-	if _pause_box.visible:
-		_pause_box.visible = false
+	if get_tree().paused:
+		_close_pause_state()
 		mode = _pause_prev_mode
 		request_mouse_capture.call_deferred()
 	else:
 		_pause_prev_mode = mode
 		mode = &"locked"
+		_pause_dim.visible = true
 		_pause_box.visible = true
+		get_tree().paused = true
+		if AudioMix != null and AudioMix.filter != null:
+			AudioMix.filter.cutoff_hz = 450.0
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
 	_time_acc += delta
 	_sub_t -= delta
 	if _sub_t <= 0.0:
 		_sub.text = ""
-	_esc_armed = maxf(_esc_armed - delta, 0.0)
 	_cam_jolt = maxf(_cam_jolt - delta * 0.22, 0.0)
 	_stalk_echo_cd = maxf(_stalk_echo_cd - delta, 0.0)
 
@@ -1458,9 +1580,9 @@ func _process(delta: float) -> void:
 	if _snow != null and _cam != null:
 		_snow.global_position = _cam.global_position + Vector3(0.0, 6.0, 0.0)
 		_snow.visible = outdoors
-	_env.fog_density = 0.022 if outdoors else 0.002
-	_env.ambient_light_color = Color(0.18, 0.22, 0.32) if outdoors else Color(0.32, 0.29, 0.24)
-	_env.ambient_light_energy = 0.44 if outdoors else 0.68
+	_env.fog_density = 0.028 if outdoors else 0.004
+	_env.ambient_light_color = Color(0.18, 0.22, 0.34) if outdoors else Color(0.24, 0.26, 0.34)
+	_env.ambient_light_energy = 0.22 if outdoors else 0.16
 	if _wind != null:
 		_wind.volume_db = -21.0 if outdoors else -65.0
 	if _amb_hum != null:
@@ -1574,33 +1696,33 @@ func _check_street_events() -> void:
 	if _stage != &"street":
 		return
 	var z: float = _body.global_position.z
-	if z > -235.0 and not _street_triggers.has("t_ny"):
+	if z > -250.0 and not _street_triggers.has("t_ny"):
 		_street_triggers["t_ny"] = true
 		_say(&"pc.street.ny_thought", 6.0)
-	elif z > -210.0 and not _street_triggers.has("t1"):
-		_street_triggers["t1"] = true
-		_say(&"pc.street.thought1", 5.8)
-	elif z > -186.0 and not _street_triggers.has("t_ring"):
+	elif z > -244.0 and not _street_triggers.has("t_ring"):
 		_street_triggers["t_ring"] = true
 		_sfx(RING, -6.0, 1.25)
 		_say(&"pc.street.payphone_ring", 4.8)
-	elif z > -112.0 and not _street_triggers.has("t_steps"):
+	elif z > -226.0 and not _street_triggers.has("t1"):
+		_street_triggers["t1"] = true
+		_say(&"pc.street.thought1", 5.8)
+	elif z > -194.0 and not _street_triggers.has("t_steps"):
 		_street_triggers["t_steps"] = true
 		_say(&"pc.street.steps_behind", 5.5)
-	elif z > -102.0 and not _street_triggers.has("t_dog"):
+	elif z > -186.0 and not _street_triggers.has("t_dog"):
 		_street_triggers["t_dog"] = true
 		_sfx(DOG_BARK, -8.0, 1.0)
 		get_tree().create_timer(0.65).timeout.connect(func() -> void:
 			if is_inside_tree() and _stage == &"street":
 				_sfx(DOG_GROWL, -9.0, 0.95))
 		_say(&"pc.street.dog_bark", 4.8)
-	elif z > -80.0 and not _street_triggers.has("t_alley"):
+	elif z > -162.0 and not _street_triggers.has("t_alley"):
 		_street_triggers["t_alley"] = true
 		_trigger_alley_scare()
-	elif z > -50.0 and not _street_triggers.has("t2"):
+	elif z > -142.0 and not _street_triggers.has("t2"):
 		_street_triggers["t2"] = true
 		_say(&"pc.street.thought2", 5.5)
-	elif z > -18.0 and not _street_triggers.has("t3"):
+	elif z > -122.0 and not _street_triggers.has("t3"):
 		_street_triggers["t3"] = true
 		_say(&"pc.street.thought3", 5.5)
 

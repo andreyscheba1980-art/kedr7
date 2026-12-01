@@ -3214,6 +3214,9 @@ The operator is not to be informed about the object.
 	&"pc.street.dog_bark": ["(Пёс у подворотни рвётся с поводка и злобно лает прямо в пустую темноту…)", "(The dog by the archway strains at its leash, barking furiously into the empty dark…)"],
 	&"pc.outro_transition": ["ЧАСТЬ II · 14 НОЯБРЯ 1983\nДОРОГА НА ПЕРЕВАЛ «КЕДР-7»", "PART II · NOVEMBER 14, 1983\nTHE ROAD TO KEDR-7 PASS"],
 	&"pc.pause.skip": ["Пропустить вступление (к вездеходу)", "Skip intro (to crawler)"],
+	&"pc.pause.skip_confirm": ["Пропустить вступление и перейти сразу к дороге на перевал?", "Skip the intro and jump straight to the road to the pass?"],
+	&"pc.pause.yes": ["Да, пропустить", "Yes, skip"],
+	&"pc.pause.no": ["Нет, остаться", "No, stay"],
 	&"pause.menu": ["Выйти в главное меню", "Main menu"],
 }
 

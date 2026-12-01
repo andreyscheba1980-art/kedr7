@@ -64,6 +64,7 @@ var mic_sensitivity := 1.0   ## множитель чувствительнос�
 var mic_threshold := 0.16    ## порог срабатывания (шумоподавление): 0.04..0.50
 var mic_device := "Default"  ## выбранное устройство записи
 var voice_mode := "zas"       ## "zas" (ЗАС-шифратор «Эльбрус» и телетайп) или "classic" (голос)
+var prologue_completed := false
 
 
 
@@ -141,6 +142,7 @@ func save() -> void:
 	for k in KEYS:
 		cfg.set_value("settings", k, get(k))
 	cfg.set_value("settings", "style", STYLE_VERSION)
+	cfg.set_value("progress", "prologue_completed", prologue_completed)
 	var err := cfg.save(PATH)
 	if err == OK:
 		print("[Settings] Сохранено в %s" % PATH)
@@ -166,6 +168,8 @@ func _load() -> void:
 	# v1.13 включал микрофон по умолчанию. Без явного согласия игрока — выключаем.
 	if mic_enabled and not mic_consent:
 		mic_enabled = false
+	if cfg.has_section_key("progress", "prologue_completed"):
+		prologue_completed = bool(cfg.get_value("progress", "prologue_completed", false))
 	print("[Settings] Загружено из %s" % PATH)
 
 
