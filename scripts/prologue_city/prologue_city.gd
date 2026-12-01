@@ -441,22 +441,6 @@ func _spot(pos: Vector3, radius: float, text: Variant, on_use: Callable) -> Dict
 
 
 func _make_npc_node(o: Dictionary) -> Dictionary:
-	var sit: bool = bool(o.get("sit", false))
-	var style: StringName = EpLife.style_of(o)
-	var rig: CreatureRig = Creatures.make_human(style, sit)
-	if rig != null and rig.anim != null:
-		rig.twitch = 0.0
-		rig.stepped_mode = false
-		rig.blend_time = 0.35
-		rig.idle_alts = [&"idle_shift", &"look_around", &"idle_watch", &"idle_shift"]
-		var arm: StringName = o.get("arm", &"down")
-		if arm == &"type":
-			rig.pose_override = &"type"
-		elif arm == &"smoke":
-			rig.pose_override = &"smoke"
-		return {"node": rig, "rig": rig}
-	if rig != null:
-		rig.free()
 	var fig: Node3D = EpLife.figure(o)
 	return {"node": fig, "rig": null}
 
@@ -768,27 +752,27 @@ func _dress_room_415(c415: Vector3, r415: Dictionary) -> void:
 	steam.mesh = sq
 	_world.add_child(steam)
 
-	# Дисковый телефон + новогодняя ёлочка в банке с мандаринами (как на станции!)
+	# Дисковый телефон на углу стола
 	var ph: Node3D = EpBuild.phone()
 	ph.position = desk_pos + Vector3(-0.52, 0.78, 0.16)
 	ph.rotation.y = deg_to_rad(28.0)
 	_world.add_child(ph)
-	_add_desk_ny_tree(desk_pos + Vector3(-0.18, 0.78, 0.22), true)
 
 	# Кресло за столом
 	Geo.block(_world, Vector3(0.48, 0.07, 0.48), desk_pos + Vector3(0.0, 0.45, 0.62), EpBuild.mat(Color(0.32, 0.18, 0.12)), false)
 	Geo.block(_world, Vector3(0.48, 0.55, 0.07), desk_pos + Vector3(0.0, 0.74, 0.84), EpBuild.mat(Color(0.32, 0.18, 0.12)), false)
 
-	# Левая стена: синоптическая карта Урала + 2 шкафа с папками + радиоприёмник/телетайп с «зелёным глазом»
+	# Левая стена: аккуратная синоптическая карта Урала с сеткой + шкаф + телетайп
 	var wx_left: float = rx0 + 0.14
 	Geo.block(_world, Vector3(0.05, 1.42, 2.35), Vector3(wx_left, 1.72, c415.z + 0.35), EpBuild.mat(Color(0.28, 0.18, 0.10)), false)
-	Geo.block(_world, Vector3(0.02, 1.30, 2.22), Vector3(wx_left + 0.03, 1.72, c415.z + 0.35), EpBuild.mat(Color(0.84, 0.80, 0.70), 0.9, "none"), false)
-	# Линии фронтов (синий холодный, красный тёплый) и красная булавка «КЕДР-7»
-	Geo.block(_world, Vector3(0.015, 0.035, 1.65), Vector3(wx_left + 0.045, 1.88, c415.z + 0.25), EpBuild.mat(Color(0.18, 0.42, 0.78), 0.7, "none"), false).rotation.x = deg_to_rad(18.0)
-	Geo.block(_world, Vector3(0.015, 0.035, 1.25), Vector3(wx_left + 0.045, 1.48, c415.z + 0.55), EpBuild.mat(Color(0.80, 0.22, 0.16), 0.7, "none"), false).rotation.x = deg_to_rad(-14.0)
-	Geo.cylinder(_world, 0.025, 0.03, Vector3(wx_left + 0.05, 2.08, c415.z + 0.85), EpBuild.glow_mat(Color(0.95, 0.18, 0.14), 1.6), false).rotation.z = PI * 0.5
-	EpBuild.label3d(_world, "СИНОПТИЧЕСКАЯ КАРТА · УРАЛ · XI.1983", Vector3(wx_left + 0.055, 2.28, c415.z + 0.35), PI * 0.5, 0.0014, Color(0.16, 0.16, 0.18))
-	EpBuild.label3d(_world, "КЕДР-7", Vector3(wx_left + 0.055, 2.08, c415.z + 0.62), PI * 0.5, 0.0014, Color(0.75, 0.12, 0.10))
+	Geo.block(_world, Vector3(0.02, 1.30, 2.22), Vector3(wx_left + 0.03, 1.72, c415.z + 0.35), EpBuild.mat(Color(0.76, 0.73, 0.65), 0.92, "none"), false)
+	var grid_m: Material = EpBuild.mat(Color(0.48, 0.46, 0.42), 0.9, "none")
+	for gi: int in range(-2, 3):
+		Geo.block(_world, Vector3(0.008, 0.008, 2.15), Vector3(wx_left + 0.042, 1.72 + float(gi) * 0.24, c415.z + 0.35), grid_m, false)
+		Geo.block(_world, Vector3(0.008, 1.24, 0.008), Vector3(wx_left + 0.042, 1.72, c415.z + 0.35 + float(gi) * 0.42), grid_m, false)
+	Geo.cylinder(_world, 0.018, 0.025, Vector3(wx_left + 0.048, 2.04, c415.z + 0.82), EpBuild.glow_mat(Color(0.92, 0.20, 0.14), 1.3), false).rotation.z = PI * 0.5
+	EpBuild.label3d(_world, "УРАЛЬСКОЕ УГМС · XI.1983", Vector3(wx_left + 0.055, 2.26, c415.z + 0.35), PI * 0.5, 0.0013, Color(0.18, 0.18, 0.18))
+	EpBuild.label3d(_world, "КЕДР-7", Vector3(wx_left + 0.055, 2.04, c415.z + 0.60), PI * 0.5, 0.0013, Color(0.70, 0.14, 0.12))
 
 	_add_cabinet(Vector3(rx0 + 0.34, 0.0, c415.z - 1.55), PI * 0.5)
 	# Тумба с работающим телетайпом / приёмником Р-250
@@ -813,10 +797,10 @@ func _dress_room_415(c415: Vector3, r415: Dictionary) -> void:
 	Geo.block(_world, Vector3(0.02, 0.48, 0.34), Vector3(rx1 - 0.14, 1.85, c415.z - 0.55), EpBuild.mat(Color(0.92, 0.88, 0.80), 0.8, "none"), false)
 	EpBuild.label3d(_world, "1983\nНОЯБРЬ\n13", Vector3(rx1 - 0.16, 1.86, c415.z - 0.55), -PI * 0.5, 0.0016, Color(0.75, 0.14, 0.12))
 
-	# Окно кабинета 415: новогодняя гирлянда, бумажные снежинки, голубой зимний свет и падающий снег за стеклом
-	_add_garland(Vector3(c415.x - 1.15, 2.55, zout - 0.24), Vector3(c415.x + 1.15, 2.55, zout - 0.24), 10, 0.22, false, 0.028)
-	for sx: float in [-0.56, 0.54]:
-		Geo.block(_world, Vector3(0.14, 0.14, 0.01), Vector3(c415.x + sx, 2.28, zout - 0.20), EpBuild.mat(Color(0.96, 0.97, 1.0), 0.8, "none"), false).rotation.z = deg_to_rad(45.0)
+	# Окно кабинета 415: шторы по краям, холодный ноябрьский свет и падающий снег за стеклом
+	var curt_m: Material = EpBuild.mat(Color(0.24, 0.22, 0.20), 0.9, "tex_cloth")
+	for sx: float in [-1.05, 1.05]:
+		Geo.block(_world, Vector3(0.32, 1.65, 0.05), Vector3(c415.x + sx, 1.72, zout - 0.18), curt_m, false)
 	var win_fill: OmniLight3D = Geo.omni(_world, Vector3(c415.x, 1.9, zout - 0.45), 4.5, 0.42, Color(0.45, 0.62, 0.92))
 	win_fill.shadow_enabled = false
 
@@ -876,18 +860,13 @@ func _dress_interior() -> void:
 	var c415: Vector3 = r415["center"]
 	_dress_room_415(c415, r415)
 
-	# 2. Коридор 4-го этажа: понятная световая навигация, предновогодние перетяжки и живые люди
+	# 2. Коридор 4-го этажа: понятная световая навигация и живые люди
 	var zn: float = EpBuild.FLOOR4.z + EpBuild.CORR_HALF
 	var zs: float = EpBuild.FLOOR4.z - EpBuild.CORR_HALF
 	_add_door_sign(Vector3(-3.0, 2.42, zn - 0.14), PI, "415 · ПРОГНОЗЫ", &"415")
 	_add_door_sign(Vector3(2.0, 2.42, zs + 0.14), 0.0, "418 · АРХИВ УГМС", &"418", Color(0.85, 0.92, 1.0))
 	_add_door_sign(Vector3(8.0, 2.42, zn - 0.14), PI, "420 · ВЕТРОВ В.И.", &"420", Color(1.0, 0.80, 0.44))
 	_add_door_sign(Vector3(15.72, 2.48, EpBuild.FLOOR4.z), -PI * 0.5, "ЛИФТ ↓", &"lift", Color(1.0, 0.72, 0.36))
-
-	# Праздничные гирлянды в коридоре 4-го этажа (тёплый уют до разговора с Ветровым)
-	_add_garland(Vector3(-9.5, 2.95, zn - 0.18), Vector3(-9.5, 2.95, zs + 0.18), 7, 0.24)
-	_add_garland(Vector3(0.5, 2.95, zn - 0.18), Vector3(0.5, 2.95, zs + 0.18), 7, 0.24)
-	_add_garland(Vector3(12.2, 2.95, zn - 0.18), Vector3(12.2, 2.95, zs + 0.18), 7, 0.24)
 
 	# Дополнительные управляемые лампы коридора (гаснут/мерцают после выхода от Ветрова)
 	for hx: float in [-8.0, -1.0, 6.0, 12.8]:
@@ -913,21 +892,22 @@ func _dress_interior() -> void:
 	_spot(c418 + Vector3(0.38, 0.90, -0.75), 2.25, "pc.p.read_archive", func() -> void:
 		_open_text_doc([Loc.t(&"pc.archive.1"), Loc.t(&"pc.archive.2")]))
 
-	# Приёмная перед 420 — Зоя за столом с машинкой и веточкой ели
+	# Приёмная перед 420 — Зоя за столом с машинкой
 	var zoya_desk: Vector3 = EpBuild.FLOOR4 + Vector3(4.2, 0.0, 0.88)
 	_desk(zoya_desk, PI, true, 1.30)
 	Geo.block(_world, Vector3(0.36, 0.14, 0.30), zoya_desk + Vector3(0.15, 0.85, -0.05), EpBuild.mat(Color(0.20, 0.22, 0.22), 0.45, "tex_metal"), false)
-	_add_desk_ny_tree(zoya_desk + Vector3(-0.55, 0.78, 0.15), false)
 	_person(zoya_desk + Vector3(0.0, 0.0, 0.34), 0.0, Color(0.44, 0.32, 0.34), Color(0.36, 0.22, 0.14), true, &"pc.npc.zoya", {"style": &"clerk", "arm": &"type", "seed": 41})
 
-	# 3. Кабинет 420 — Полковник Ветров, строго без мишуры, зелёная лампа и папка №83-М
+	# 3. Кабинет 420 — Полковник Ветров стоит у окна в полутени, зелёная лампа на столе и папка №83-М
 	var r420: Dictionary = _f4[&"420"]
 	var c420: Vector3 = r420["center"]
 	_office_desk_lamp = _desk(c420 + Vector3(0.0, 0.0, 0.95), 0.0, true, 1.75)
-	_office_lamp = Geo.omni(_world, c420 + Vector3(0.0, 2.85, 0.0), 7.0, 0.68, Color(0.95, 0.88, 0.72))
+	_office_lamp = Geo.omni(_world, c420 + Vector3(0.0, 2.85, 0.0), 7.0, 0.42, Color(0.95, 0.88, 0.72))
 	_office_lamp.shadow_enabled = false
 	_add_cabinet(Vector3(float(r420["x0"]) + 0.38, 0.0, c420.z + 1.0), PI * 0.5)
-	# Сейф у правой стены
+	# Кресло за столом и сейф у правой стены
+	Geo.block(_world, Vector3(0.52, 0.08, 0.52), c420 + Vector3(0.0, 0.45, 1.62), EpBuild.mat(Color(0.22, 0.14, 0.10)), false)
+	Geo.block(_world, Vector3(0.52, 0.65, 0.08), c420 + Vector3(0.0, 0.78, 1.85), EpBuild.mat(Color(0.22, 0.14, 0.10)), false)
 	Geo.block(_world, Vector3(0.65, 1.45, 0.55), Vector3(float(r420["x1"]) - 0.45, 0.725, c420.z + 1.15), EpBuild.mat(Color(0.20, 0.23, 0.22), 0.4, "tex_metal"), true)
 	# Папка дела №83-М и телефон на столе Ветрова
 	Geo.block(_world, Vector3(0.40, 0.032, 0.30), c420 + Vector3(0.05, 0.79, 0.90), EpBuild.mat(Color(0.38, 0.26, 0.16)), false)
@@ -935,7 +915,7 @@ func _dress_interior() -> void:
 	var vph: Node3D = EpBuild.phone()
 	vph.position = c420 + Vector3(0.54, 0.78, 1.05)
 	_world.add_child(vph)
-	_person(c420 + Vector3(0.0, 0.0, 1.72), 0.0, Color(0.16, 0.18, 0.15), Color(0.58, 0.58, 0.60), true, &"", {"style": &"officer", "seed": 51})
+	_person(c420 + Vector3(1.15, 0.0, 1.85), deg_to_rad(-145.0), Color(0.16, 0.18, 0.15), Color(0.58, 0.58, 0.60), false, &"", {"style": &"officer", "seed": 51})
 
 	var folder_spot: Dictionary = {}
 	folder_spot = _spot(c420 + Vector3(0.05, 0.90, 0.90), 2.5, "pc.p.open_dossier", func() -> void:
@@ -965,9 +945,7 @@ func _dress_interior() -> void:
 			(_cab["indicator"] as Label3D).text = "4"
 			_ride_down_elevator(), 0.7))
 
-	# 5. Холл 1-го этажа: большая советская ёлка с гирляндой (краснеет при скримере!), будка постового, силуэт за стеклом
-	_lobby_tree_light = _add_big_ny_tree(EpBuild.LOBBY + Vector3(3.4, 0.0, 2.2), 1.05, true)
-	_add_garland(EpBuild.LOBBY + Vector3(-4.5, 4.4, 4.5), EpBuild.LOBBY + Vector3(4.5, 4.4, 4.5), 14, 0.55, true, 0.045)
+	# 5. Холл 1-го этажа: мраморные колонны, будка постового, силуэт за стеклом тамбура
 	var lobby_ph: Node3D = EpBuild.phone()
 	lobby_ph.position = EpBuild.LOBBY + Vector3(-1.85, 1.06, 5.25)
 	_world.add_child(lobby_ph)
@@ -986,9 +964,9 @@ func _dress_interior() -> void:
 		phone_spot["enabled"] = false
 		_trigger_lobby_scare())
 
-	var lobby_spawn: Vector3 = _lobby["spawn"]
-	_add_door_sign(lobby_spawn + Vector3(0.0, 2.85, 0.75), PI, "ВЫХОД НА ПРОСПЕКТ", &"exit", Color(0.80, 0.92, 1.0))
-	_spot(lobby_spawn + Vector3(0.0, 1.2, 0.5), 2.8, "pc.p.exit_building", func() -> void:
+	var exit_door: Vector3 = EpBuild.LOBBY + Vector3(0.0, 1.2, 10.2)
+	_add_door_sign(EpBuild.LOBBY + Vector3(0.0, 2.85, 8.2), PI, "ВЫХОД НА ПРОСПЕКТ", &"exit", Color(0.80, 0.92, 1.0))
+	_spot(exit_door, 2.1, "pc.p.exit_building", func() -> void:
 		if _lobby_phone_ringing:
 			_say(&"pc.phone_still_ringing", 3.5)
 			return
@@ -1191,18 +1169,7 @@ func _build_street_dog(at: Vector3, yaw: float) -> Node3D:
 
 
 func _build_street_extras() -> void:
-	# 1. Предновогодние гирлянды-перетяжки над ночным проспектом Свердловска
-	for gz: float in [-232.0, -182.0, -132.0, -82.0, -26.0]:
-		_add_garland(
-			Vector3(-(EpBuild.ROAD_HALF + 1.2), 6.5, gz),
-			Vector3(EpBuild.ROAD_HALF + 1.2, 6.5, gz),
-			12, 0.85, false, 0.065
-		)
-
-	# 2. Городская новогодняя ёлка у остановки «Площадь 1905 года» (z = -125)
-	_add_big_ny_tree(Vector3(-(EpBuild.ROAD_HALF + 3.6), 0.0, -125.0), 1.35, false)
-
-	# 3. Телефонная будка у остановки (z = -170)
+	# 1. Телефонная будка у остановки (z = -170)
 	var bx: float = -(EpBuild.ROAD_HALF + 2.6)
 	var bz: float = -170.0
 	var frame_m: Material = EpBuild.mat(Color(0.62, 0.16, 0.14))
@@ -1228,33 +1195,32 @@ func _build_street_extras() -> void:
 		_alley_lamps.append(l)
 	_alley_ghost = _make_ghost(Vector3(-(EpBuild.ROAD_HALF + 3.4), 0.0, -72.0), deg_to_rad(-90.0))
 
-	# 5. Киоск «СОЮЗПЕЧАТЬ» с тёплой витриной и новогодней гирляндой (z = -34)
+	# 5. Киоск «СОЮЗПЕЧАТЬ» с тёплой витриной (z = -34)
 	var kx: float = -(EpBuild.ROAD_HALF + 4.3)
 	var kz: float = -34.0
 	Geo.block(_world, Vector3(2.2, 2.5, 3.0), Vector3(kx, 1.25, kz), EpBuild.mat(Color(0.18, 0.36, 0.46), 0.65), true)
 	Geo.block(_world, Vector3(2.4, 0.18, 3.2), Vector3(kx, 2.58, kz), Palette.m(&"snow"), false)
 	Geo.block(_world, Vector3(0.06, 1.15, 2.2), Vector3(kx + 1.12, 1.52, kz), EpBuild.glow_mat(Color(1.0, 0.88, 0.62), 1.35), false)
 	EpBuild.label3d(_world, "СОЮЗПЕЧАТЬ", Vector3(kx + 1.15, 2.28, kz), PI * 0.5, 0.0032, Color(0.98, 0.90, 0.65))
-	_add_garland(Vector3(kx + 1.18, 2.15, kz - 1.4), Vector3(kx + 1.18, 2.15, kz + 1.4), 8, 0.14, false, 0.03)
 	var kl: OmniLight3D = Geo.omni(_world, Vector3(kx + 1.8, 2.0, kz), 7.0, 1.25, Color(1.0, 0.84, 0.52))
 	kl.shadow_enabled = false
 	_spot(Vector3(kx + 1.5, 1.3, kz), 2.3, "pc.p.kiosk", func() -> void:
 		_say(&"pc.kiosk_thought", 6.2))
 
-	# 6. Пар из-под капота «Волги» у мужиков (z = -150)
+	# 6. Лёгкий пар из-под переднего капота «Волги» у мужиков (z = -148.0)
 	var car_steam := CPUParticles3D.new()
-	car_steam.position = Vector3(-(EpBuild.ROAD_HALF - 1.2), 1.05, -152.2)
-	car_steam.amount = 18
-	car_steam.lifetime = 1.8
-	car_steam.direction = Vector3(0.1, 1.0, 0.0)
-	car_steam.spread = 24.0
-	car_steam.initial_velocity_min = 0.25
-	car_steam.initial_velocity_max = 0.55
-	car_steam.gravity = Vector3(0.0, 0.12, 0.0)
+	car_steam.position = Vector3(-(EpBuild.ROAD_HALF - 1.4), 1.05, -148.0)
+	car_steam.amount = 14
+	car_steam.lifetime = 1.6
+	car_steam.direction = Vector3(0.05, 1.0, 0.0)
+	car_steam.spread = 20.0
+	car_steam.initial_velocity_min = 0.18
+	car_steam.initial_velocity_max = 0.40
+	car_steam.gravity = Vector3(0.0, 0.08, 0.0)
 	var csq := QuadMesh.new()
-	csq.size = Vector2(0.28, 0.28)
+	csq.size = Vector2(0.14, 0.14)
 	var csm := StandardMaterial3D.new()
-	csm.albedo_color = Color(0.88, 0.90, 0.94, 0.24)
+	csm.albedo_color = Color(0.88, 0.90, 0.94, 0.14)
 	csm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	csm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	csm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

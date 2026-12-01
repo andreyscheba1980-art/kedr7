@@ -3097,7 +3097,7 @@ The operator is not to be informed about the object.
 	&"inst.progress": ["ПРИБОРЫ: %d/%d", "READINGS: %d/%d"],
 
 	# --- Городской пролог (Свердловск, 13 ноября 1983) ---
-	&"pc.intro": ["Свердловск. 13 ноября 1983 г., 21:10.\nОтдел прогнозов УГМС, кабинет 415. Пора закрывать смену — и зайти наверх к Ветрову.", "Sverdlovsk. Nov 13, 1983, 9:10 PM.\nForecast Dept, Room 415. Time to close the shift — and head down the hall to Vetrov."],
+	&"pc.intro": ["Свердловск. 13 ноября 1983 г., 21:10.\nОтдел прогнозов УГМС, кабинет 415. Пора закрывать смену — и зайти в конец коридора, в 420-й к Ветрову.", "Sverdlovsk. Nov 13, 1983, 9:10 PM.\nForecast Dept, Room 415. Time to sign off the watch — and head down the hall to Vetrov in Room 420."],
 	&"pc.skip_hint": ["[Esc] ещё раз — пропустить городской пролог (сразу к вездеходу)", "[Esc] again — skip city prologue (straight to the crawler)"],
 	&"pc.goal.sign_summary": ["Подписать вечернюю сводку на столе (каб. 415)", "Sign the evening summary on the desk (Room 415)"],
 	&"pc.goal.go_420": ["Пройти по коридору в кабинет 420 к полковнику Ветрову (можно заглянуть в архив 418)", "Walk down the hall to Room 420, Colonel Vetrov (or check Archive 418)"],
