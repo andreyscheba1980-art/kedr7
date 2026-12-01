@@ -3208,11 +3208,13 @@ The operator is not to be informed about the object.
 	&"pc.p.teletype": ["[E] Послушать телетайп", "[E] Listen to the teletype"],
 	&"pc.teletype_thought": ["(Лента стучит сухо и ровно: сводки по области. Только строка «Кедр-7» за 20:00 — пустая.)", "(The tape clatters steadily: regional weather reports. Only the 20:00 line for Kedr-7 is blank.)"],
 	&"pc.p.kiosk": ["[E] Взглянуть на витрину «Союзпечати»", "[E] Glance at the Soyuzpechat kiosk"],
-	&"pc.kiosk_thought": ["(Открытки «С Новым 1984 годом!», свежий номер газеты и гирлянда за стеклом. На станции до ближайшего киоска — сто вёрст по зимнику.)", "('Happy New Year 1984!' postcards, fresh papers, and a garland behind the glass. On the station, the nearest kiosk is a hundred miles of winter road away.)"],
-	&"pc.street.ny_thought": ["(Над проспектом уже натянули новогодние гирлянды. Через полтора месяца здесь зазвенят куранты, а я буду сидеть на перевале один.)", "(New Year garlands are already strung over the avenue. In six weeks the chimes will ring here while I sit alone on the pass.)"],
+	&"pc.kiosk_thought": ["(Свежий номер «Уральского рабочего» и «Огонёк» за стеклом. На станции до ближайшего киоска — сто вёрст по зимнику.)", "(Fresh issues of Uralsky Rabochy and Ogonyok behind the glass. Out at the station, the nearest kiosk is a hundred miles of winter road away.)"],
+	&"pc.street.ny_thought": ["(Ночной проспект пустеет. Через сутки я буду за сотни километров отсюда, на самом краю карты.)", "(The night avenue is emptying out. In twenty-four hours I'll be hundreds of miles away, at the edge of the map.)"],
 	&"pc.street.steps_behind": ["(Кто-то идёт следом по снегу — шаг в шаг… Стоит остановиться, и за спиной сразу тишина.)", "(Someone is walking right behind me in the snow — step for step… The instant I stop, silence.)"],
 	&"pc.street.dog_bark": ["(Пёс у подворотни рвётся с поводка и злобно лает прямо в пустую темноту…)", "(The dog by the archway strains at its leash, barking furiously into the empty dark…)"],
 	&"pc.outro_transition": ["ЧАСТЬ II · 14 НОЯБРЯ 1983\nДОРОГА НА ПЕРЕВАЛ «КЕДР-7»", "PART II · NOVEMBER 14, 1983\nTHE ROAD TO KEDR-7 PASS"],
+	&"pc.pause.skip": ["Пропустить вступление (к вездеходу)", "Skip intro (to crawler)"],
+	&"pause.menu": ["Выйти в главное меню", "Main menu"],
 }
 
 

@@ -233,6 +233,9 @@ func _start_city_prologue() -> void:
 		Game.set_flag("city_prologue_done", true)
 		SaveGame.write()
 		_start_phase.call_deferred(), CONNECT_DEFERRED)
+	_city_prologue.aborted.connect(func() -> void:
+		_clear()
+		_show_menu.call_deferred(), CONNECT_DEFERRED)
 
 
 func _start_epilogue() -> void:

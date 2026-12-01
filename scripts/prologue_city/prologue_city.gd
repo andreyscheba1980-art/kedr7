@@ -7,6 +7,7 @@ extends Node
 ## Акт 4: Ночной предновогодний Свердловск (гирлянды, живые бытовые сценки, шаги в такт за спиной, пёс у арки, телефон-автомат, тень в подворотне, киоск «Союзпечать») → Общежитие №4 → Часть II (вездеход).
 
 signal finished
+signal aborted
 
 const SNOW_STEPS: Array[String] = [
 	"res://assets/audio/step_snow_1.ogg",
@@ -248,9 +249,10 @@ func _build_env() -> void:
 	_snow.initial_velocity_max = 4.2
 	_snow.gravity = Vector3(0.0, -1.4, 0.0)
 	var q := QuadMesh.new()
-	q.size = Vector2(0.055, 0.055)
+	q.size = Vector2(0.085, 0.085)
 	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.92, 0.94, 1.0, 0.72)
+	sm.albedo_color = Color(0.92, 0.94, 1.0, 0.85)
+	sm.albedo_texture = load("res://assets/textures/city/snowflake_soft.png") as Texture2D
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -258,6 +260,9 @@ func _build_env() -> void:
 	_snow.mesh = q
 	_world.add_child(_snow)
 
+
+var _pause_box: PanelContainer
+var _pause_prev_mode: StringName = &"walk"
 
 func _build_hud() -> void:
 	_hud = CanvasLayer.new()
@@ -332,6 +337,30 @@ func _build_hud() -> void:
 	_choice_box.offset_top = -310.0
 	_choice_box.offset_bottom = -170.0
 	_hud.add_child(_choice_box)
+
+	_pause_box = UiKit.panel(Color(0.03, 0.04, 0.04, 0.94))
+	_pause_box.visible = false
+	_pause_box.set_anchors_preset(Control.PRESET_CENTER)
+	_pause_box.offset_left = -220.0
+	_pause_box.offset_right = 220.0
+	_pause_box.offset_top = -135.0
+	_pause_box.offset_bottom = 135.0
+	_hud.add_child(_pause_box)
+	var pcol := VBoxContainer.new()
+	pcol.add_theme_constant_override(&"separation", 10)
+	_pause_box.add_child(pcol)
+	var ptitle := UiKit.label(Loc.t(&"pause.title"), 22)
+	ptitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ptitle.add_theme_color_override(&"font_color", Color(0.95, 0.80, 0.45))
+	pcol.add_child(ptitle)
+	pcol.add_child(UiKit.button(Loc.t(&"pause.resume"), _toggle_pause))
+	pcol.add_child(UiKit.button(Loc.t(&"pc.pause.skip"), func() -> void:
+		_pause_box.visible = false
+		_finish()))
+	pcol.add_child(UiKit.button(Loc.t(&"pause.menu"), func() -> void:
+		_pause_box.visible = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		aborted.emit()))
 
 
 func _hud_label(sz: int, c: Color, parent: Node) -> Label:
@@ -440,7 +469,30 @@ func _spot(pos: Vector3, radius: float, text: Variant, on_use: Callable) -> Dict
 	return d
 
 
+func _spawn_glb(path: String, pos: Vector3, yaw: float = 0.0, scale_v: Vector3 = Vector3.ONE) -> Node3D:
+	var sc := load(path) as PackedScene
+	if sc == null:
+		return null
+	var inst := sc.instantiate() as Node3D
+	inst.position = pos
+	inst.rotation.y = yaw
+	inst.scale = scale_v
+	_world.add_child(inst)
+	return inst
+
+
 func _make_npc_node(o: Dictionary) -> Dictionary:
+	var sit: bool = bool(o.get("sit", false))
+	var style: StringName = StringName(o.get("style", &""))
+	var path: String = "res://assets/models/city/npc_clerk_man.glb"
+	if style == &"officer":
+		path = "res://assets/models/city/npc_officer.glb"
+	elif sit:
+		path = "res://assets/models/city/npc_secretary.glb"
+	var inst: Node3D = _spawn_glb(path, Vector3.ZERO, 0.0)
+	if inst != null:
+		inst.get_parent().remove_child(inst)
+		return {"node": inst, "rig": null}
 	var fig: Node3D = EpLife.figure(o)
 	return {"node": fig, "rig": null}
 
@@ -515,10 +567,8 @@ func _desk(at: Vector3, yaw: float = 0.0, lamp: bool = false, lamp_energy: float
 			Geo.block(root, Vector3(0.07, 0.72, 0.07), Vector3(sx, 0.36, sz), wood, false)
 	var l: OmniLight3D = null
 	if lamp:
-		Geo.cylinder(root, 0.085, 0.04, Vector3(-0.48, 0.80, -0.14), EpBuild.mat(Color(0.18, 0.20, 0.19), 0.35), false)
-		Geo.cylinder(root, 0.02, 0.28, Vector3(-0.48, 0.94, -0.14), brass, false)
-		Geo.cylinder(root, 0.15, 0.13, Vector3(-0.48, 1.09, -0.14), EpBuild.glow_mat(Color(0.32, 0.76, 0.38), 1.65), false)
-		l = Geo.omni(root, Vector3(-0.48, 1.16, -0.14), 6.2, lamp_energy, Color(1.0, 0.86, 0.54))
+		_spawn_glb("res://assets/models/city/desk_lamp.glb", at + Vector3(-0.48, 0.78, -0.14).rotated(Vector3.UP, yaw), yaw)
+		l = Geo.omni(root, Vector3(-0.48, 1.18, -0.14), 6.2, lamp_energy, Color(1.0, 0.86, 0.54))
 		l.shadow_enabled = false
 	return l
 
@@ -758,21 +808,23 @@ func _dress_room_415(c415: Vector3, r415: Dictionary) -> void:
 	ph.rotation.y = deg_to_rad(28.0)
 	_world.add_child(ph)
 
-	# Кресло за столом
-	Geo.block(_world, Vector3(0.48, 0.07, 0.48), desk_pos + Vector3(0.0, 0.45, 0.62), EpBuild.mat(Color(0.32, 0.18, 0.12)), false)
-	Geo.block(_world, Vector3(0.48, 0.55, 0.07), desk_pos + Vector3(0.0, 0.74, 0.84), EpBuild.mat(Color(0.32, 0.18, 0.12)), false)
+	# Стул за столом (реальная 3D-модель)
+	_spawn_glb("res://assets/models/city/office_chair.glb", desk_pos + Vector3(0.0, 0.0, 0.65), PI)
 
-	# Левая стена: аккуратная синоптическая карта Урала с сеткой + шкаф + телетайп
+	# Левая стена: текстурированная синоптическая карта Урала + шкаф + телетайп
 	var wx_left: float = rx0 + 0.14
 	Geo.block(_world, Vector3(0.05, 1.42, 2.35), Vector3(wx_left, 1.72, c415.z + 0.35), EpBuild.mat(Color(0.28, 0.18, 0.10)), false)
-	Geo.block(_world, Vector3(0.02, 1.30, 2.22), Vector3(wx_left + 0.03, 1.72, c415.z + 0.35), EpBuild.mat(Color(0.76, 0.73, 0.65), 0.92, "none"), false)
-	var grid_m: Material = EpBuild.mat(Color(0.48, 0.46, 0.42), 0.9, "none")
-	for gi: int in range(-2, 3):
-		Geo.block(_world, Vector3(0.008, 0.008, 2.15), Vector3(wx_left + 0.042, 1.72 + float(gi) * 0.24, c415.z + 0.35), grid_m, false)
-		Geo.block(_world, Vector3(0.008, 1.24, 0.008), Vector3(wx_left + 0.042, 1.72, c415.z + 0.35 + float(gi) * 0.42), grid_m, false)
-	Geo.cylinder(_world, 0.018, 0.025, Vector3(wx_left + 0.048, 2.04, c415.z + 0.82), EpBuild.glow_mat(Color(0.92, 0.20, 0.14), 1.3), false).rotation.z = PI * 0.5
-	EpBuild.label3d(_world, "УРАЛЬСКОЕ УГМС · XI.1983", Vector3(wx_left + 0.055, 2.26, c415.z + 0.35), PI * 0.5, 0.0013, Color(0.18, 0.18, 0.18))
-	EpBuild.label3d(_world, "КЕДР-7", Vector3(wx_left + 0.055, 2.04, c415.z + 0.60), PI * 0.5, 0.0013, Color(0.70, 0.14, 0.12))
+	var map_mat := StandardMaterial3D.new()
+	map_mat.albedo_texture = load("res://assets/textures/city/synoptic_map.png") as Texture2D
+	map_mat.roughness = 0.88
+	var map_quad := MeshInstance3D.new()
+	var mq := QuadMesh.new()
+	mq.size = Vector2(2.22, 1.30)
+	map_quad.mesh = mq
+	map_quad.material_override = map_mat
+	map_quad.position = Vector3(wx_left + 0.032, 1.72, c415.z + 0.35)
+	map_quad.rotation.y = PI * 0.5
+	_world.add_child(map_quad)
 
 	_add_cabinet(Vector3(rx0 + 0.34, 0.0, c415.z - 1.55), PI * 0.5)
 	# Тумба с работающим телетайпом / приёмником Р-250
@@ -797,29 +849,32 @@ func _dress_room_415(c415: Vector3, r415: Dictionary) -> void:
 	Geo.block(_world, Vector3(0.02, 0.48, 0.34), Vector3(rx1 - 0.14, 1.85, c415.z - 0.55), EpBuild.mat(Color(0.92, 0.88, 0.80), 0.8, "none"), false)
 	EpBuild.label3d(_world, "1983\nНОЯБРЬ\n13", Vector3(rx1 - 0.16, 1.86, c415.z - 0.55), -PI * 0.5, 0.0016, Color(0.75, 0.14, 0.12))
 
-	# Окно кабинета 415: шторы по краям, холодный ноябрьский свет и падающий снег за стеклом
-	var curt_m: Material = EpBuild.mat(Color(0.24, 0.22, 0.20), 0.9, "tex_cloth")
-	for sx: float in [-1.05, 1.05]:
-		Geo.block(_world, Vector3(0.32, 1.65, 0.05), Vector3(c415.x + sx, 1.72, zout - 0.18), curt_m, false)
+	# Окно кабинета 415: шторы из плотной ткани, холодный ноябрьский свет и мягкий снег за стеклом
+	var curt_m := StandardMaterial3D.new()
+	curt_m.albedo_texture = load("res://assets/textures/city/curtain_fabric.png") as Texture2D
+	curt_m.roughness = 0.92
+	for sx: float in [-1.02, 1.02]:
+		Geo.block(_world, Vector3(0.36, 1.72, 0.06), Vector3(c415.x + sx, 1.72, zout - 0.18), curt_m, false)
 	var win_fill: OmniLight3D = Geo.omni(_world, Vector3(c415.x, 1.9, zout - 0.45), 4.5, 0.42, Color(0.45, 0.62, 0.92))
 	win_fill.shadow_enabled = false
 
 	# Снег и ночные огни Свердловска прямо за стеклом кабинета 415 (видны со старта!)
 	var win_snow := CPUParticles3D.new()
 	win_snow.position = Vector3(c415.x, 2.45, zout - 0.15)
-	win_snow.amount = 45
+	win_snow.amount = 40
 	win_snow.lifetime = 2.2
 	win_snow.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	win_snow.emission_box_extents = Vector3(0.75, 0.15, 0.04)
 	win_snow.direction = Vector3(0.18, -1.0, 0.0)
 	win_snow.spread = 15.0
 	win_snow.initial_velocity_min = 0.55
-	win_snow.initial_velocity_max = 1.1
-	win_snow.gravity = Vector3(0.0, -0.25, 0.0)
+	win_snow.initial_velocity_max = 1.05
+	win_snow.gravity = Vector3(0.0, -0.22, 0.0)
 	var wq := QuadMesh.new()
-	wq.size = Vector2(0.035, 0.035)
+	wq.size = Vector2(0.065, 0.065)
 	var wsm := StandardMaterial3D.new()
-	wsm.albedo_color = Color(0.92, 0.95, 1.0, 0.72)
+	wsm.albedo_color = Color(0.92, 0.95, 1.0, 0.85)
+	wsm.albedo_texture = load("res://assets/textures/city/snowflake_soft.png") as Texture2D
 	wsm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	wsm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	wsm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -828,7 +883,7 @@ func _dress_room_415(c415: Vector3, r415: Dictionary) -> void:
 	_world.add_child(win_snow)
 
 	# Костя у окна/карты (смотрит в сторону Виктора и стола)
-	_person(c415 + Vector3(-1.45, 0.0, 1.15), deg_to_rad(-38.0), Color(0.24, 0.28, 0.34), Color(0.35, 0.25, 0.16), false, &"pc.npc.kostya", {"style": &"officer", "seed": 11})
+	_person(c415 + Vector3(-1.45, 0.0, 1.15), deg_to_rad(-38.0), Color(0.24, 0.28, 0.34), Color(0.35, 0.25, 0.16), false, &"pc.npc.kostya", {"style": &"clerk", "seed": 11})
 
 	# Точки взаимодействия в кабинете 415
 	var sign_spot: Dictionary = {}
@@ -888,15 +943,17 @@ func _dress_interior() -> void:
 	_add_cabinet(Vector3(float(r418["x0"]) + 0.35, 0.0, c418.z - 0.8), PI * 0.5)
 	_add_cabinet(Vector3(float(r418["x1"]) - 0.35, 0.0, c418.z - 0.8), -PI * 0.5)
 	Geo.block(_world, Vector3(0.36, 0.03, 0.26), c418 + Vector3(0.38, 0.79, -0.75), EpBuild.mat(Color(0.42, 0.28, 0.18)), false)
-	_person(c418 + Vector3(0.0, 0.0, -1.55), PI, Color(0.38, 0.30, 0.32), Color(0.65, 0.63, 0.62), true, &"pc.npc.nina", {"style": &"clerk", "glasses": true, "seed": 31})
+	_spawn_glb("res://assets/models/city/office_chair.glb", c418 + Vector3(0.0, 0.0, -1.55), 0.0)
+	_person(c418 + Vector3(0.0, 0.0, -1.55), 0.0, Color(0.38, 0.30, 0.32), Color(0.65, 0.63, 0.62), true, &"pc.npc.nina", {"style": &"clerk", "glasses": true, "seed": 31})
 	_spot(c418 + Vector3(0.38, 0.90, -0.75), 2.25, "pc.p.read_archive", func() -> void:
 		_open_text_doc([Loc.t(&"pc.archive.1"), Loc.t(&"pc.archive.2")]))
 
-	# Приёмная перед 420 — Зоя за столом с машинкой
-	var zoya_desk: Vector3 = EpBuild.FLOOR4 + Vector3(4.2, 0.0, 0.88)
+	# Приёмная перед 420 — Зоя на реальном кресле за столом с машинкой «Ятрань» (перед стеной коридора)
+	var zoya_desk: Vector3 = EpBuild.FLOOR4 + Vector3(4.2, 0.0, 0.52)
 	_desk(zoya_desk, PI, true, 1.30)
-	Geo.block(_world, Vector3(0.36, 0.14, 0.30), zoya_desk + Vector3(0.15, 0.85, -0.05), EpBuild.mat(Color(0.20, 0.22, 0.22), 0.45, "tex_metal"), false)
-	_person(zoya_desk + Vector3(0.0, 0.0, 0.34), 0.0, Color(0.44, 0.32, 0.34), Color(0.36, 0.22, 0.14), true, &"pc.npc.zoya", {"style": &"clerk", "arm": &"type", "seed": 41})
+	_spawn_glb("res://assets/models/city/typewriter.glb", zoya_desk + Vector3(0.08, 0.78, 0.14), 0.0)
+	_spawn_glb("res://assets/models/city/office_chair.glb", zoya_desk + Vector3(0.0, 0.0, 0.54), PI)
+	_person(zoya_desk + Vector3(0.0, 0.0, 0.52), PI, Color(0.44, 0.32, 0.34), Color(0.36, 0.22, 0.14), true, &"pc.npc.zoya", {"style": &"clerk", "arm": &"type", "seed": 41})
 
 	# 3. Кабинет 420 — Полковник Ветров стоит у окна в полутени, зелёная лампа на столе и папка №83-М
 	var r420: Dictionary = _f4[&"420"]
@@ -905,9 +962,7 @@ func _dress_interior() -> void:
 	_office_lamp = Geo.omni(_world, c420 + Vector3(0.0, 2.85, 0.0), 7.0, 0.42, Color(0.95, 0.88, 0.72))
 	_office_lamp.shadow_enabled = false
 	_add_cabinet(Vector3(float(r420["x0"]) + 0.38, 0.0, c420.z + 1.0), PI * 0.5)
-	# Кресло за столом и сейф у правой стены
-	Geo.block(_world, Vector3(0.52, 0.08, 0.52), c420 + Vector3(0.0, 0.45, 1.62), EpBuild.mat(Color(0.22, 0.14, 0.10)), false)
-	Geo.block(_world, Vector3(0.52, 0.65, 0.08), c420 + Vector3(0.0, 0.78, 1.85), EpBuild.mat(Color(0.22, 0.14, 0.10)), false)
+	_spawn_glb("res://assets/models/city/office_chair.glb", c420 + Vector3(0.0, 0.0, 1.62), PI)
 	Geo.block(_world, Vector3(0.65, 1.45, 0.55), Vector3(float(r420["x1"]) - 0.45, 0.725, c420.z + 1.15), EpBuild.mat(Color(0.20, 0.23, 0.22), 0.4, "tex_metal"), true)
 	# Папка дела №83-М и телефон на столе Ветрова
 	Geo.block(_world, Vector3(0.40, 0.032, 0.30), c420 + Vector3(0.05, 0.79, 0.90), EpBuild.mat(Color(0.38, 0.26, 0.16)), false)
@@ -1169,21 +1224,12 @@ func _build_street_dog(at: Vector3, yaw: float) -> Node3D:
 
 
 func _build_street_extras() -> void:
-	# 1. Телефонная будка у остановки (z = -170)
+	# 1. Советская таксофонная будка у остановки (z = -170)
 	var bx: float = -(EpBuild.ROAD_HALF + 2.6)
 	var bz: float = -170.0
-	var frame_m: Material = EpBuild.mat(Color(0.62, 0.16, 0.14))
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.55, 0.65, 0.72, 0.26)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for sx: float in [-0.48, 0.48]:
-		for sz: float in [-0.48, 0.48]:
-			Geo.block(_world, Vector3(0.06, 2.2, 0.06), Vector3(bx + sx, 1.1, bz + sz), frame_m, true)
-	Geo.block(_world, Vector3(1.06, 0.12, 1.06), Vector3(bx, 2.24, bz), frame_m, false)
-	Geo.block(_world, Vector3(1.10, 0.08, 1.10), Vector3(bx, 2.33, bz), Palette.m(&"snow"), false)
-	Geo.block(_world, Vector3(0.92, 1.9, 0.03), Vector3(bx, 1.1, bz - 0.48), glass, false)
-	Geo.block(_world, Vector3(0.18, 0.34, 0.16), Vector3(bx - 0.32, 1.35, bz), EpBuild.mat(Color(0.24, 0.28, 0.30), 0.35, "tex_metal"), false)
-	EpBuild.label3d(_world, "ТЕЛЕФОН", Vector3(bx + 0.54, 2.12, bz), PI * 0.5, 0.0022, Color(0.96, 0.94, 0.88))
+	_spawn_glb("res://assets/models/city/payphone_booth.glb", Vector3(bx, 0.0, bz), PI * 0.5)
+	Geo.collider(_world, Vector3(1.06, 2.25, 1.06), Vector3(bx, 1.12, bz))
+	EpBuild.label3d(_world, "ТЕЛЕФОН", Vector3(bx + 0.55, 2.12, bz), PI * 0.5, 0.0022, Color(0.96, 0.94, 0.88))
 	_booth_lamp = Geo.omni(_world, Vector3(bx, 2.05, bz), 6.0, 1.35, Color(1.0, 0.84, 0.55))
 	_booth_lamp.shadow_enabled = false
 
@@ -1195,13 +1241,12 @@ func _build_street_extras() -> void:
 		_alley_lamps.append(l)
 	_alley_ghost = _make_ghost(Vector3(-(EpBuild.ROAD_HALF + 3.4), 0.0, -72.0), deg_to_rad(-90.0))
 
-	# 5. Киоск «СОЮЗПЕЧАТЬ» с тёплой витриной (z = -34)
+	# 5. Киоск «СОЮЗПЕЧАТЬ» (z = -34)
 	var kx: float = -(EpBuild.ROAD_HALF + 4.3)
 	var kz: float = -34.0
-	Geo.block(_world, Vector3(2.2, 2.5, 3.0), Vector3(kx, 1.25, kz), EpBuild.mat(Color(0.18, 0.36, 0.46), 0.65), true)
-	Geo.block(_world, Vector3(2.4, 0.18, 3.2), Vector3(kx, 2.58, kz), Palette.m(&"snow"), false)
-	Geo.block(_world, Vector3(0.06, 1.15, 2.2), Vector3(kx + 1.12, 1.52, kz), EpBuild.glow_mat(Color(1.0, 0.88, 0.62), 1.35), false)
-	EpBuild.label3d(_world, "СОЮЗПЕЧАТЬ", Vector3(kx + 1.15, 2.28, kz), PI * 0.5, 0.0032, Color(0.98, 0.90, 0.65))
+	_spawn_glb("res://assets/models/city/kiosk.glb", Vector3(kx, 0.0, kz), 0.0)
+	Geo.collider(_world, Vector3(2.2, 2.5, 3.0), Vector3(kx, 1.25, kz))
+	EpBuild.label3d(_world, "СОЮЗПЕЧАТЬ", Vector3(kx + 1.12, 2.28, kz), PI * 0.5, 0.0032, Color(0.98, 0.90, 0.65))
 	var kl: OmniLight3D = Geo.omni(_world, Vector3(kx + 1.8, 2.0, kz), 7.0, 1.25, Color(1.0, 0.84, 0.52))
 	kl.shadow_enabled = false
 	_spot(Vector3(kx + 1.5, 1.3, kz), 2.3, "pc.p.kiosk", func() -> void:
@@ -1378,16 +1423,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		if mode == &"doc":
 			return
-		if _esc_armed > 0.0:
-			_finish()
-		else:
-			_esc_armed = 3.0
-			_say(&"pc.skip_hint", 3.0)
+		_toggle_pause()
 		return
 
 	if mode == &"walk" and event.is_action_pressed(&"interact"):
 		if not _active_spot.is_empty() and bool(_active_spot.get("enabled", true)):
 			(_active_spot["use"] as Callable).call()
+
+
+func _toggle_pause() -> void:
+	if _pause_box == null:
+		return
+	if _pause_box.visible:
+		_pause_box.visible = false
+		mode = _pause_prev_mode
+		request_mouse_capture.call_deferred()
+	else:
+		_pause_prev_mode = mode
+		mode = &"locked"
+		_pause_box.visible = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _process(delta: float) -> void:
