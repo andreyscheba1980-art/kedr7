@@ -9,7 +9,6 @@ signal new_shift
 signal quit_pressed
 
 const POST_SHADER := "res://assets/shaders/ps1_post.gdshader"
-const TelemetryButtonClass = preload("res://scripts/ui/telemetry_button.gd")
 
 var _box: VBoxContainer
 var _ui: Control
@@ -37,14 +36,14 @@ func _ready() -> void:
 	_backdrop = MenuBackdrop.new()
 	vp.add_child(_backdrop)
 
-	# Хвойно-угольный градиент слева (Alpha 85% -> 0%) под текст меню
+	# Мягкая тёмная виньетка слева (0.88 -> 0.0), чтобы пролётка станции дышала справа
 	var grad := Gradient.new()
 	grad.colors = PackedColorArray([
-		Color(0.035, 0.05, 0.055, 0.94),
-		Color(0.035, 0.05, 0.055, 0.78),
-		Color(0.035, 0.05, 0.055, 0.0)
+		Color(0.025, 0.036, 0.042, 0.88),
+		Color(0.025, 0.036, 0.042, 0.56),
+		Color(0.025, 0.036, 0.042, 0.0)
 	])
-	grad.offsets = PackedFloat32Array([0.0, 0.44, 0.78])
+	grad.offsets = PackedFloat32Array([0.0, 0.34, 0.70])
 	var gtex := GradientTexture2D.new()
 	gtex.gradient = grad
 	gtex.fill = GradientTexture2D.FILL_LINEAR
@@ -116,91 +115,72 @@ func _rebuild() -> void:
 	for c in _ui.get_children():
 		c.queue_free()
 
-	# 1. Эмалевый паспортный шильдик ГОСТ с заклёпками и мигающим диодом дежурства
-	var stamp := _EnamelPlate.new()
-	UiKit.place(_ui, stamp, 0, 0, 0, 0, 72, 34, 558, 186)
-
-	var stamp_vbox := VBoxContainer.new()
-	stamp_vbox.add_theme_constant_override("separation", 2)
-	UiKit.place(stamp, stamp_vbox, 0, 0, 1, 1, 18, 14, -18, -12)
-
-	var top_meta := HBoxContainer.new()
-	top_meta.add_theme_constant_override("separation", 8)
-	stamp_vbox.add_child(top_meta)
+	# Чистая типографика без громоздких рамок и заклёпок
+	var hdr := VBoxContainer.new()
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_theme_constant_override("separation", 4)
+	UiKit.place(_ui, hdr, 0, 0, 0, 0, 84, 64, 560, 224)
 
 	var agency := Label.new()
-	agency.text = Loc.t(&"menu.agency")
+	agency.text = Loc.p("ГОСКОМГИДРОМЕТ СССР · 1983", "USSR HYDROMET · 1983")
 	agency.add_theme_font_size_override("font_size", 11)
-	agency.add_theme_color_override("font_color", Color("#7C8E88"))
-	top_meta.add_child(agency)
-
-	top_meta.add_spacer(false)
-
-	var duty_tag := Label.new()
-	duty_tag.text = Loc.p("ЭФИР 3820 кГц", "LINK 3820 kHz")
-	duty_tag.add_theme_font_size_override("font_size", 10)
-	duty_tag.add_theme_color_override("font_color", Color("#FFA62B"))
-	top_meta.add_child(duty_tag)
-
-	var station_desc := Label.new()
-	station_desc.text = Loc.t(&"menu.station_desc")
-	station_desc.add_theme_font_size_override("font_size", 10)
-	station_desc.add_theme_color_override("font_color", Color("#566661"))
-	stamp_vbox.add_child(station_desc)
+	agency.add_theme_color_override("font_color", Color("#7A8782"))
+	agency.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_child(agency)
 
 	var title_row := HBoxContainer.new()
-	title_row.add_theme_constant_override("separation", 6)
-	stamp_vbox.add_child(title_row)
+	title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_row.add_theme_constant_override("separation", 0)
+	hdr.add_child(title_row)
 
 	var title_label := Label.new()
-	title_label.text = "КЕДР"
-	title_label.add_theme_font_size_override("font_size", 40)
-	title_label.add_theme_color_override("font_color", Color("#D2DBD7"))
+	title_label.text = Loc.p("КЕДР", "KEDR")
+	title_label.add_theme_font_size_override("font_size", 56)
+	title_label.add_theme_color_override("font_color", Color("#EAE4D7"))
+	title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_row.add_child(title_label)
 
-	var dash_label := Label.new()
-	dash_label.text = "—"
-	dash_label.add_theme_font_size_override("font_size", 40)
-	dash_label.add_theme_color_override("font_color", Color("#687873"))
-	title_row.add_child(dash_label)
-
 	var num_label := Label.new()
-	num_label.text = "7"
-	num_label.add_theme_font_size_override("font_size", 40)
-	num_label.add_theme_color_override("font_color", Color("#FFA62B"))
+	num_label.text = "-7"
+	num_label.add_theme_font_size_override("font_size", 56)
+	num_label.add_theme_color_override("font_color", Color("#E08B2E"))
+	num_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_row.add_child(num_label)
 
-	var passport := Label.new()
-	passport.text = Loc.t(&"menu.passport")
-	passport.add_theme_font_size_override("font_size", 10)
-	passport.add_theme_color_override("font_color", Color("#768782"))
-	stamp_vbox.add_child(passport)
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(220.0, 1.0)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	rule.color = Color(0.88, 0.55, 0.18, 0.45)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_child(rule)
 
-	# 2. Нижняя телеметрическая сводка (вместо предупреждения о скримерах)
-	var bottom_bar := HBoxContainer.new()
-	bottom_bar.add_theme_constant_override("separation", 24)
-	UiKit.place(_ui, bottom_bar, 0, 1, 1, 1, 72, -42, -72, -18)
+	var sub_pad := Control.new()
+	sub_pad.custom_minimum_size = Vector2(0.0, 2.0)
+	sub_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_child(sub_pad)
 
-	var telem_label := Label.new()
-	telem_label.text = Loc.t(&"menu.status_telemetry")
-	telem_label.add_theme_font_size_override("font_size", 11)
-	telem_label.add_theme_color_override("font_color", Color("#687873"))
-	bottom_bar.add_child(telem_label)
+	var station_desc := Label.new()
+	station_desc.text = Loc.p("Радиометеостанция · Северный Урал", "Radio Weather Station · Northern Urals")
+	station_desc.add_theme_font_size_override("font_size", 12)
+	station_desc.add_theme_color_override("font_color", Color("#6E7B76"))
+	station_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_child(station_desc)
 
-	bottom_bar.add_spacer(false)
-
+	# Лаконичная версия в правом нижнем углу без лишнего телеметрического шума
 	var ver_label := Label.new()
-	ver_label.text = "v" + String(ProjectSettings.get_setting("application/config/version", "")) + " · ГОСКОМГИДРОМЕТ СССР · F9 — ЖУРНАЛ"
+	ver_label.text = "v" + String(ProjectSettings.get_setting("application/config/version", ""))
 	ver_label.add_theme_font_size_override("font_size", 11)
-	ver_label.add_theme_color_override("font_color", Color("#4A5854"))
-	bottom_bar.add_child(ver_label)
+	ver_label.add_theme_color_override("font_color", Color(0.55, 0.62, 0.60, 0.45))
+	ver_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ver_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.place(_ui, ver_label, 1, 1, 1, 1, -180, -34, -36, -14)
 
 	_show_main()
 
 
-func _make_telem_btn(idx: String, title: String, hint: String, on_press: Callable) -> Button:
-	var b = TelemetryButtonClass.new()
-	b.set_data(idx, title, hint)
+func _make_telem_btn(_idx: String, title: String, hint: String, on_press: Callable) -> Button:
+	var b := _MenuItem.new()
+	b.set_data(title, hint)
 	b.pressed.connect(on_press)
 	return b
 
@@ -214,41 +194,33 @@ func _show_main() -> void:
 	if has_save:
 		var s_night := int(SaveGame.flags.get("night", 1))
 		var s_is_night := bool(SaveGame.flags.get("is_night", true))
-		var s_temp := -38 - s_night * 2
-		var s_phase := Loc.p("НОЧЬ", "NIGHT") if s_is_night else Loc.p("УТРО", "DAY")
-		save_hint = Loc.p("СУТКИ %02d · %s // %d°C" % [s_night, s_phase, s_temp], "SHIFT %02d · %s // %d°C" % [s_night, s_phase, s_temp])
-	else:
-		save_hint = Loc.p("НАЧАЛО ВАХТЫ", "COMMENCE")
+		var s_phase := Loc.p("Ночь", "Night") if s_is_night else Loc.p("День", "Day")
+		save_hint = Loc.p("Сутки %d · %s" % [s_night, s_phase], "Shift %d · %s" % [s_night, s_phase])
 
-	# Пункт 1: ВАХТА (Продолжить / Начать)
 	if has_save:
-		var cont_btn := _make_telem_btn(Loc.p("КН-01", "BTN-01"), Loc.t(&"menu.btn_continue"), save_hint, func() -> void:
+		var cont_btn := _make_telem_btn("", Loc.t(&"menu.btn_continue"), save_hint, func() -> void:
 			stop_music()
 			continue_pressed.emit())
 		_box.add_child(cont_btn)
 		UiKit.safe_focus(cont_btn)
 
-		var new_btn := _make_telem_btn(Loc.p("СМН-02", "SFT-02"), Loc.t(&"menu.btn_new"), Loc.p("С НАЧАЛА", "OVERWRITE"), _show_difficulty)
+		var new_btn := _make_telem_btn("", Loc.t(&"menu.btn_new"), "", _show_difficulty)
 		_box.add_child(new_btn)
 	else:
-		var new_btn := _make_telem_btn(Loc.p("КН-01", "BTN-01"), Loc.t(&"menu.btn_new"), save_hint, _show_difficulty)
+		var new_btn := _make_telem_btn("", Loc.t(&"menu.btn_new"), "", _show_difficulty)
 		_box.add_child(new_btn)
 		UiKit.safe_focus(new_btn)
 
-	# Пункт 2: ДВЕ ВАХТЫ (Связь)
-	var coop_btn := _make_telem_btn(Loc.p("ЗАС-02", "SEC-02"), Loc.t(&"menu.btn_coop"), Loc.p("СЕТЕВАЯ ИГРА", "ONLINE CO-OP"), _show_coop)
+	var coop_btn := _make_telem_btn("", Loc.t(&"menu.btn_coop"), "", _show_coop)
 	_box.add_child(coop_btn)
 
-	# Пункт 3: АРХИВ И УПРАВЛЕНИЕ
-	var archive_btn := _make_telem_btn(Loc.p("ТМ-03", "DOC-03"), Loc.t(&"menu.btn_archive"), Loc.p("ДОКУМЕНТЫ · КЛАВИШИ", "FILES · CONTROLS"), _show_dossier_hub)
+	var archive_btn := _make_telem_btn("", Loc.t(&"menu.btn_archive"), "", _show_dossier_hub)
 	_box.add_child(archive_btn)
 
-	# Пункт 4: НАСТРОЙКИ
-	var set_btn := _make_telem_btn(Loc.p("РГ-04", "REG-04"), Loc.t(&"menu.btn_settings"), Loc.p("ЭКРАН · ЗВУК · ВВОД", "DISPLAY · AUDIO · INPUT"), _show_settings)
+	var set_btn := _make_telem_btn("", Loc.t(&"menu.btn_settings"), "", _show_settings)
 	_box.add_child(set_btn)
 
-	# Пункт 5: ВЫХОД
-	var quit_btn := _make_telem_btn(Loc.p("ВЫХ-00", "EXT-00"), Loc.t(&"menu.btn_quit"), Loc.p("ЗАКРЫТЬ ИГРУ", "DESKTOP"), func() -> void:
+	var quit_btn := _make_telem_btn("", Loc.t(&"menu.btn_quit"), "", func() -> void:
 		quit_pressed.emit())
 	_box.add_child(quit_btn)
 
@@ -282,8 +254,8 @@ func _clear_box() -> void:
 	if _box != null:
 		_box.queue_free()
 	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 8)
-	UiKit.place(_ui, _box, 0, 0, 0, 0, 72, 196, 560, 640)
+	_box.add_theme_constant_override("separation", 6)
+	UiKit.place(_ui, _box, 0, 0, 0, 0, 84, 248, 560, 660)
 
 
 func _show_dossier_hub() -> void:
@@ -509,34 +481,76 @@ func _desc(key: StringName) -> Label:
 	return l
 
 
-## Советский эмалевый шильдик станции с латунными заклёпками и мигающим диодом дежурства.
-class _EnamelPlate extends Control:
-	var _t := 0.0
+## Чистый, сдержанный пункт главного меню (без колхозных рамок и [КН-01] индексов).
+class _MenuItem extends Button:
+	var _title: String = ""
+	var _tag: String = ""
+	var _hover_w: float = 0.0
+	var _shift_x: float = 0.0
+	var _tw: Tween
 
 	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		flat = true
+		focus_mode = Control.FOCUS_ALL
+		custom_minimum_size = Vector2(440.0, 42.0)
+		text = ""
+		var empty := StyleBoxEmpty.new()
+		add_theme_stylebox_override("normal", empty)
+		add_theme_stylebox_override("hover", empty)
+		add_theme_stylebox_override("pressed", empty)
+		add_theme_stylebox_override("focus", empty)
+		add_theme_stylebox_override("disabled", empty)
+		mouse_entered.connect(_on_hi)
+		focus_entered.connect(_on_hi)
+		mouse_exited.connect(_on_lo)
+		focus_exited.connect(_on_lo)
+		pressed.connect(func() -> void:
+			if is_inside_tree():
+				AudioDirector.play_raw("res://assets/audio/clank.ogg", -7.0))
 
-	func _process(delta: float) -> void:
-		_t += delta
+	func set_data(title: String, tag: String = "") -> void:
+		_title = title
+		_tag = tag
 		queue_redraw()
 
+	func _on_hi() -> void:
+		if is_inside_tree():
+			AudioDirector.play_raw("res://assets/audio/ui_tick.ogg", -13.0)
+		_anim(1.0, 8.0)
+
+	func _on_lo() -> void:
+		_anim(0.0, 0.0)
+
+	func _anim(w_to: float, sx_to: float) -> void:
+		if _tw != null and _tw.is_valid():
+			_tw.kill()
+		_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		_tw.tween_property(self, "_hover_w", w_to, 0.16)
+		_tw.tween_property(self, "_shift_x", sx_to, 0.16)
+
+	func _process(_delta: float) -> void:
+		if _hover_w > 0.001 or _shift_x > 0.001 or is_hovered() or has_focus():
+			queue_redraw()
+
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, Color(0.036, 0.052, 0.056, 0.88), true)
-		draw_rect(r, Color(0.28, 0.36, 0.33, 0.95), false, 1.5)
-		draw_rect(r.grow(-4.0), Color(0.45, 0.37, 0.24, 0.32), false, 1.0)
-		# Четыре латунные заклёпки по углам
-		var riv := Color(0.50, 0.44, 0.32, 0.78)
-		var rim := Color(0.08, 0.09, 0.09, 0.9)
-		for p: Vector2 in [
-			Vector2(9.0, 9.0), Vector2(size.x - 9.0, 9.0),
-			Vector2(9.0, size.y - 9.0), Vector2(size.x - 9.0, size.y - 9.0)
-		]:
-			draw_circle(p, 3.2, rim)
-			draw_circle(p, 2.0, riv)
-		# Живой янтарный светодиод дежурства у правого верхнего края
-		var pulse := 0.55 + 0.45 * sin(_t * 2.4)
-		var dp := Vector2(size.x - 108.0, 21.0)
-		draw_circle(dp, 6.0, Color(1.0, 0.62, 0.16, 0.18 * pulse))
-		draw_circle(dp, 3.0, Color(1.0, 0.68, 0.22, 0.45 + 0.55 * pulse))
+		var font: Font = get_theme_default_font()
+		var h: float = size.y
+		var fsz: int = 20
+		var asc: float = font.get_ascent(fsz)
+		var base_y: float = (h + asc) * 0.5 - 2.0
+
+		if _hover_w > 0.01:
+			var wash := Color(0.88, 0.55, 0.18, 0.085 * _hover_w)
+			draw_rect(Rect2(0.0, 4.0, 320.0 * _hover_w, h - 8.0), wash, true)
+			var bar := Color(0.88, 0.55, 0.18, 0.92 * _hover_w)
+			draw_rect(Rect2(0.0, 10.0, 3.0, h - 20.0), bar, true)
+
+		var text_x: float = 14.0 + _shift_x
+		var text_col: Color = Color("#B7C0BC").lerp(Color("#F4EEE2"), _hover_w)
+		draw_string(font, Vector2(text_x, base_y), _title, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, text_col)
+
+		if not _tag.is_empty():
+			var tw_px: float = font.get_string_size(_title, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+			var tag_col: Color = Color(0.48, 0.54, 0.52, 0.78).lerp(Color(0.88, 0.58, 0.24, 0.92), _hover_w)
+			draw_string(font, Vector2(text_x + tw_px + 18.0, base_y), _tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tag_col)
 
